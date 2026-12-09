@@ -9,12 +9,11 @@ import { updateProfile } from "@/lib/supabase/data";
 import type { Author } from "@/lib/types";
 
 const AVATAR_COLORS = [
+  "#2F3E2E",
   "#556B2F",
-  "#E8710A",
-  "#188038",
-  "#1A73E8",
-  "#A142F4",
-  "#D93025",
+  "#8A9A5B",
+  "#7B4B2A",
+  "#E7DDC8",
 ];
 
 const HANDLE_RE = /^[a-z0-9_]{3,24}$/;
@@ -59,7 +58,6 @@ export function ProfileEditModal({
 
   const previewUrl =
     avatarDraft === undefined ? author.avatarUrl : avatarDraft ?? undefined;
-  const initial = (name.trim() || author.name).slice(0, 1).toUpperCase();
 
   const handleFile = async (file: File | null) => {
     if (!file) return;
@@ -154,10 +152,15 @@ export function ProfileEditModal({
                 />
               ) : (
                 <span
-                  className="flex h-full w-full items-center justify-center text-2xl font-medium text-white"
+                  className="flex h-full w-full items-center justify-center p-2.5"
                   style={{ backgroundColor: avatarColor }}
                 >
-                  {initial}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/icon.png"
+                    alt=""
+                    className="h-full w-full object-contain"
+                  />
                 </span>
               )}
               <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white opacity-0 transition group-hover:opacity-100">

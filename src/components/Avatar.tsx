@@ -22,7 +22,6 @@ export function Avatar({
   link = true,
   className = "",
 }: AvatarProps) {
-  const initial = author.name.slice(0, 1).toUpperCase();
   const node = author.avatarUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -33,11 +32,16 @@ export function Avatar({
     />
   ) : (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white ${SIZE[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full p-1 ${SIZE[size]} ${className}`}
       style={{ backgroundColor: author.avatarColor }}
       title={`@${author.handle}`}
     >
-      {initial}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/icon.png"
+        alt=""
+        className="h-full w-full object-contain"
+      />
     </span>
   );
 
