@@ -18,6 +18,10 @@ const robotoMono = Roboto_Mono({
 export const metadata: Metadata = {
   title: "Ground-ball Hitter",
   description: "Nadir ground specimen SNS",
+  icons: {
+    icon: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 export const viewport: Viewport = {

@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  /* Material 3 Expressive — light / white base */
-  --md-primary: #1a73e8;
+  /* Material 3 Expressive — light / white base with olive green accent */
+  --md-primary: #556b2f;
   --md-on-primary: #ffffff;
-  --md-primary-container: #d3e3fd;
-  --md-on-primary-container: #041e49;
+  --md-primary-container: #dde7c7;
+  --md-on-primary-container: #1b240c;
   --md-secondary-container: #e8eaed;
   --md-on-secondary-container: #202124;
   --md-surface: #ffffff;

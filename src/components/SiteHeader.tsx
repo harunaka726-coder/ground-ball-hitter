@@ -22,9 +22,15 @@ export function SiteHeader({ showBack = false, children }: SiteHeaderProps) {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-4">
         <Link
           href="/"
-          className="truncate text-[18px] font-medium tracking-tight text-[var(--md-on-surface)] sm:text-[20px]"
+          className="inline-flex min-w-0 items-end gap-1.5 text-[18px] leading-none font-medium tracking-tight text-[var(--md-on-surface)] sm:text-[20px]"
         >
-          {t("appName")}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icon.png"
+            alt=""
+            className="h-8 w-8 shrink-0 translate-y-[7px] object-contain"
+          />
+          <span className="truncate">{t("appName")}</span>
         </Link>
         <div className="flex shrink-0 items-center gap-0.5">
           {showBack && (

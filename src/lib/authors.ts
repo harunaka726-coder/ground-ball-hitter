@@ -7,7 +7,7 @@ export const AUTHORS: Author[] = [
     id: CURRENT_USER_ID,
     handle: "me",
     name: "You",
-    avatarColor: "#1A73E8",
+    avatarColor: "#556B2F",
   },
   {
     id: "user-aiko",
