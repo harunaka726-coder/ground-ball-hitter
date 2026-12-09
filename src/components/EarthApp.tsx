@@ -47,7 +47,7 @@ export function EarthApp() {
         </div>
       </SiteHeader>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 pb-28">
+      <main className="mx-auto w-full max-w-6xl flex-1 pb-44">
         {!ready ? (
           <div className="flex items-center justify-center py-32">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
@@ -63,7 +63,7 @@ export function EarthApp() {
         )}
       </main>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center pb-2">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[114px] z-30 flex justify-center">
         <button
           type="button"
           onClick={() => setCaptureOpen(true)}

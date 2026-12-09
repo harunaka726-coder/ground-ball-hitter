@@ -16,11 +16,11 @@ export function SiteFooter({ showAd = false }: SiteFooterProps) {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-auto w-full">
+    <footer className="fixed inset-x-0 bottom-0 z-20 w-full bg-white/95 backdrop-blur-md">
       {showAd && <AdSlot />}
-      <div className="border-t border-[var(--md-outline-variant)] px-4 py-5">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 text-center text-[11px] leading-relaxed text-[var(--md-on-surface-variant)]">
-          <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <div className="border-t border-[var(--md-outline-variant)] px-4 py-2.5">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 text-center text-[11px] leading-snug text-[var(--md-on-surface-variant)]">
+          <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
             <a
               href={PRIVACY_GITHUB_URL}
               target="_blank"
