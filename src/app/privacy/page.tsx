@@ -22,7 +22,7 @@ function PrivacyBody() {
     <article className="space-y-6 text-sm leading-relaxed text-[var(--md-on-surface)]">
       <h1 className="text-2xl font-medium">Privacy Policy</h1>
       <p className="text-[var(--md-on-surface-variant)]">
-        Last updated: March 9, 2026
+        Last updated: December 9, 2026
       </p>
       <p>
         This Privacy Policy describes how Ground-ball Hitter (“the App”, “we”,
@@ -159,6 +159,48 @@ function PrivacyBody() {
             Contact form
           </a>
         </p>
+      </section>
+
+      <section id="terms" className="space-y-4 border-t border-[var(--md-outline-variant)] pt-8">
+        <h1 className="text-2xl font-medium">Terms of Use</h1>
+        <p className="text-[var(--md-on-surface-variant)]">
+          Last updated: December 9, 2026
+        </p>
+        <p>
+          By using Ground-ball Hitter, you agree to these Terms. If you do not
+          agree, do not use the App.
+        </p>
+        <div className="space-y-2">
+          <h2 className="text-base font-medium">1. The service</h2>
+          <p>
+            The App lets users share nadir photos of ground surfaces. Content
+            may be shown publicly worldwide.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-base font-medium">2. Your content</h2>
+          <p>
+            You keep rights to content you post and grant us a license to
+            operate the App. Do not post illegal or harmful material. We may
+            remove content or restrict access.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-base font-medium">3. Acceptable use</h2>
+          <p>
+            Do not spam, impersonate others, or abuse hide/block/report tools.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-base font-medium">4. Advertising</h2>
+          <p>
+            The App may show third-party ads subject to partner policies.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-base font-medium">5. Disclaimers</h2>
+          <p>The App is provided “as is” without warranties.</p>
+        </div>
         <p>© 2026 Haru Nakajima</p>
       </section>
     </article>

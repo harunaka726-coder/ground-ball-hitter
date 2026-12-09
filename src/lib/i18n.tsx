@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { LocaleCode } from "./types";
+import type { LocaleCode, TextureTag } from "./types";
 
 export type MessageKey =
   | "appName"
@@ -17,6 +17,7 @@ export type MessageKey =
   | "reset"
   | "help"
   | "privacy"
+  | "terms"
   | "contact"
   | "otherWorks"
   | "language"
@@ -29,6 +30,12 @@ export type MessageKey =
   | "sortTexture"
   | "sortHue"
   | "textureAll"
+  | "txAsphalt"
+  | "txTile"
+  | "txSoil"
+  | "txPlant"
+  | "txWater"
+  | "txOther"
   | "like"
   | "unlike"
   | "save"
@@ -60,7 +67,24 @@ export type MessageKey =
   | "delete"
   | "filePick"
   | "gyro"
-  | "shutter";
+  | "shutter"
+  | "follow"
+  | "unfollow"
+  | "following"
+  | "followers"
+  | "comments"
+  | "addComment"
+  | "hidePost"
+  | "blockUser"
+  | "unblockUser"
+  | "report"
+  | "more"
+  | "date"
+  | "time"
+  | "send"
+  | "reported"
+  | "blocked"
+  | "hidden";
 
 type Dict = Record<MessageKey, string>;
 
@@ -70,6 +94,7 @@ const EN: Dict = {
   reset: "Reset",
   help: "How to use",
   privacy: "Privacy Policy",
+  terms: "Terms of Use",
   contact: "Contact",
   otherWorks: "Other works",
   language: "Language",
@@ -82,6 +107,12 @@ const EN: Dict = {
   sortTexture: "Texture",
   sortHue: "Hue",
   textureAll: "All",
+  txAsphalt: "Asphalt",
+  txTile: "Tile / Brick",
+  txSoil: "Soil / Gravel",
+  txPlant: "Plant / Leaves",
+  txWater: "Water / Ice",
+  txOther: "Other",
   like: "Like",
   unlike: "Unlike",
   save: "Save",
@@ -103,30 +134,45 @@ const EN: Dict = {
   howToTitle: "How to use",
   howTo1Title: "Collect",
   howTo1Body:
-    "Tap the camera button. On a phone, hold the device level over the ground until LEVEL OK, then shoot. On desktop, pick a photo from your album (level check is skipped).",
+    "Tap the camera. On a phone, level over the ground until LEVEL OK. From album, level check is skipped. You can add place, note, and optional date/time.",
   howTo2Title: "Browse",
   howTo2Body:
-    "The feed is a seamless tile grid. Switch newest / texture / hue with the icons. Hover a tile to like, save, or share.",
+    "Combine newest / texture / hue icons. Drag tiles to rearrange. Reset restores default newest order.",
   howTo3Title: "Details",
   howTo3Body:
-    "Open a tile to see capture time, place, note, colors, and the author. You can add place and note when posting.",
+    "Open a tile for capture time, place, note, colors, comments. Hide a post or block an account from the menu.",
   howTo4Title: "Your page",
   howTo4Body:
-    "Open your avatar to see your posts, liked tiles, and saved tiles.",
+    "Open your avatar for posts, liked, and saved. Follow others from their profile.",
   notFound: "Not found",
   delete: "Delete",
   filePick: "Album",
   gyro: "Gyro",
   shutter: "Shutter",
+  follow: "Follow",
+  unfollow: "Unfollow",
+  following: "Following",
+  followers: "Followers",
+  comments: "Comments",
+  addComment: "Add a comment",
+  hidePost: "Hide post",
+  blockUser: "Block account",
+  unblockUser: "Unblock",
+  report: "Report",
+  more: "More",
+  date: "Date",
+  time: "Time",
+  send: "Send",
+  reported: "Reported",
+  blocked: "Blocked",
+  hidden: "Hidden",
 };
 
 const JA: Dict = {
   ...EN,
-  appName: "Ground-ball Hitter",
-  post: "投稿",
-  reset: "リセット",
   help: "使い方",
   privacy: "プライバシーポリシー",
+  terms: "利用規約",
   contact: "お問い合わせ",
   otherWorks: "他の作品",
   language: "言語",
@@ -135,6 +181,12 @@ const JA: Dict = {
   sortTexture: "質感",
   sortHue: "色相",
   textureAll: "すべて",
+  txAsphalt: "アスファルト",
+  txTile: "タイル・レンガ",
+  txSoil: "土・砂利",
+  txPlant: "植物・落ち葉",
+  txWater: "水・氷",
+  txOther: "その他",
   like: "いいね",
   unlike: "いいね解除",
   save: "保存",
@@ -149,34 +201,47 @@ const JA: Dict = {
   memo: "メモ",
   capturedAt: "撮影日時",
   texture: "質感",
-  palette: "パレット",
-  dominant: "代表色",
-  accent: "アクセント",
   optional: "任意",
   howToTitle: "使い方",
   howTo1Title: "採集する",
   howTo1Body:
-    "カメラボタンをタップ。スマホでは地面に向けて水平（LEVEL OK）で撮影。PCやアルバムからはファイル選択（水平判定なし）。",
+    "カメラで水平撮影、またはアルバムから追加（水平なし）。場所・メモ・日時は任意。",
   howTo2Title: "眺める",
   howTo2Body:
-    "隙間なしのタイルグリッド。新着／質感／色相は上部のアイコンで切替。ホバーでいいね・保存・シェア。",
+    "新着／質感／色相は組み合わせ可。タイルをドラッグして並べ替え。リセットで新着順に戻る。",
   howTo3Title: "詳細",
   howTo3Body:
-    "タイルを開くと撮影日時・場所・メモ・色・投稿者が見られます。投稿時に場所とメモを任意入力できます。",
+    "詳細で日時・場所・メモ・コメントを表示。メニューから非表示・ブロック・通報。",
   howTo4Title: "自分のページ",
-  howTo4Body:
-    "右上のアバターから、自分の投稿・いいね・保存を確認できます。",
+  howTo4Body: "アバターから投稿・いいね・保存。他ユーザーはフォロー可。",
   notFound: "見つかりません",
   delete: "削除",
   filePick: "アルバム",
-  gyro: "ジャイロ",
   shutter: "シャッター",
+  follow: "フォロー",
+  unfollow: "フォロー解除",
+  following: "フォロー中",
+  followers: "フォロワー",
+  comments: "コメント",
+  addComment: "コメントを追加",
+  hidePost: "投稿を非表示",
+  blockUser: "アカウントをブロック",
+  unblockUser: "ブロック解除",
+  report: "通報",
+  more: "その他",
+  date: "日付",
+  time: "時刻",
+  send: "送信",
+  reported: "通報しました",
+  blocked: "ブロックしました",
+  hidden: "非表示にしました",
 };
 
 const ES: Dict = {
   ...EN,
   help: "Cómo usar",
   privacy: "Política de privacidad",
+  terms: "Términos",
   contact: "Contacto",
   otherWorks: "Otros trabajos",
   language: "Idioma",
@@ -185,44 +250,29 @@ const ES: Dict = {
   sortTexture: "Textura",
   sortHue: "Tono",
   textureAll: "Todo",
-  like: "Me gusta",
-  unlike: "Quitar me gusta",
-  save: "Guardar",
-  unsave: "Quitar",
-  share: "Compartir",
-  copied: "Copiado",
-  back: "Volver",
-  posts: "Publicaciones",
-  liked: "Me gusta",
-  saved: "Guardados",
-  location: "Lugar",
-  memo: "Nota",
-  capturedAt: "Capturado",
-  texture: "Textura",
-  optional: "Opcional",
-  howToTitle: "Cómo usar",
-  howTo1Title: "Recoger",
-  howTo1Body:
-    "Toca la cámara. En el móvil, nivela el dispositivo sobre el suelo hasta LEVEL OK. En escritorio, elige una foto (sin nivel).",
-  howTo2Title: "Explorar",
-  howTo2Body:
-    "Cuadrícula sin huecos. Cambia recientes / textura / tono con los iconos. Pasa el cursor para gustar, guardar o compartir.",
-  howTo3Title: "Detalle",
-  howTo3Body:
-    "Abre una baldosa para ver fecha, lugar, nota, colores y autor. Puedes añadir lugar y nota al publicar.",
-  howTo4Title: "Tu página",
-  howTo4Body:
-    "Abre tu avatar para ver publicaciones, me gusta y guardados.",
-  notFound: "No encontrado",
-  delete: "Eliminar",
-  filePick: "Álbum",
-  shutter: "Disparo",
+  txAsphalt: "Asfalto",
+  txTile: "Baldosa / Ladrillo",
+  txSoil: "Tierra / Grava",
+  txPlant: "Planta / Hojas",
+  txWater: "Agua / Hielo",
+  txOther: "Otro",
+  follow: "Seguir",
+  unfollow: "Dejar de seguir",
+  comments: "Comentarios",
+  addComment: "Añadir comentario",
+  hidePost: "Ocultar",
+  blockUser: "Bloquear",
+  report: "Denunciar",
+  date: "Fecha",
+  time: "Hora",
+  send: "Enviar",
 };
 
 const ZH: Dict = {
   ...EN,
   help: "使用方法",
   privacy: "隐私政策",
+  terms: "使用条款",
   contact: "联系",
   otherWorks: "其他作品",
   language: "语言",
@@ -231,37 +281,22 @@ const ZH: Dict = {
   sortTexture: "质感",
   sortHue: "色相",
   textureAll: "全部",
-  like: "喜欢",
-  unlike: "取消喜欢",
-  save: "收藏",
-  unsave: "取消收藏",
-  share: "分享",
-  copied: "已复制",
-  back: "返回",
-  posts: "帖子",
-  liked: "喜欢",
-  saved: "收藏",
-  location: "地点",
-  memo: "备注",
-  capturedAt: "拍摄时间",
-  texture: "质感",
-  optional: "可选",
-  howToTitle: "使用方法",
-  howTo1Title: "采集",
-  howTo1Body:
-    "点击相机。手机上对准地面保持水平（LEVEL OK）再拍。电脑可从相册选图（跳过水平检测）。",
-  howTo2Title: "浏览",
-  howTo2Body:
-    "无缝瓷砖网格。用图标切换最新／质感／色相。悬停可点赞、收藏、分享。",
-  howTo3Title: "详情",
-  howTo3Body:
-    "打开瓷砖可查看拍摄时间、地点、备注、颜色与作者。发帖时可选填地点与备注。",
-  howTo4Title: "我的页面",
-  howTo4Body: "点头像查看自己的帖子、喜欢与收藏。",
-  notFound: "未找到",
-  delete: "删除",
-  filePick: "相册",
-  shutter: "快门",
+  txAsphalt: "沥青",
+  txTile: "瓷砖 / 砖",
+  txSoil: "泥土 / 碎石",
+  txPlant: "植物 / 落叶",
+  txWater: "水 / 冰",
+  txOther: "其他",
+  follow: "关注",
+  unfollow: "取消关注",
+  comments: "评论",
+  addComment: "添加评论",
+  hidePost: "隐藏帖子",
+  blockUser: "拉黑账号",
+  report: "举报",
+  date: "日期",
+  time: "时间",
+  send: "发送",
 };
 
 const TABLES: Record<"en" | "es" | "zh" | "ja", Dict> = {
@@ -269,6 +304,15 @@ const TABLES: Record<"en" | "es" | "zh" | "ja", Dict> = {
   es: ES,
   zh: ZH,
   ja: JA,
+};
+
+const TEXTURE_KEYS: Record<TextureTag, MessageKey> = {
+  アスファルト: "txAsphalt",
+  "タイル・レンガ": "txTile",
+  "土・砂利": "txSoil",
+  "植物・落ち葉": "txPlant",
+  "水・氷": "txWater",
+  その他: "txOther",
 };
 
 const STORAGE_LOCALE = "gbh-locale";
@@ -288,6 +332,7 @@ interface I18nApi {
   setPref: (code: LocaleCode) => void;
   locale: keyof typeof TABLES;
   t: (key: MessageKey) => string;
+  textureLabel: (tag: TextureTag) => string;
 }
 
 const I18nContext = createContext<I18nApi | null>(null);
@@ -322,9 +367,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale],
   );
 
+  const textureLabel = useCallback(
+    (tag: TextureTag) => t(TEXTURE_KEYS[tag]),
+    [t],
+  );
+
   const value = useMemo(
-    () => ({ pref, setPref, locale, t }),
-    [pref, setPref, locale, t],
+    () => ({ pref, setPref, locale, t, textureLabel }),
+    [pref, setPref, locale, t, textureLabel],
   );
 
   return (

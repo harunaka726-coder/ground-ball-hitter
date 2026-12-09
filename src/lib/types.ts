@@ -6,7 +6,7 @@ export type TextureTag =
   | "水・氷"
   | "その他";
 
-/** 質感はプリセット。投稿者が撮影時に選択（自動抽出ではない） */
+/** Stable IDs (Japanese keys). UI labels come from i18n. */
 export const TEXTURE_TAGS: TextureTag[] = [
   "アスファルト",
   "タイル・レンガ",
@@ -23,9 +23,7 @@ export type LocaleCode = "auto" | "en" | "es" | "zh" | "ja";
 export interface ColorPalette {
   dominant: string;
   accent: string;
-  /** 0–360 */
   hue: number;
-  /** 0–100 */
   lightness: number;
 }
 
@@ -33,9 +31,15 @@ export interface Author {
   id: string;
   handle: string;
   name: string;
-  /** CSS color for avatar fallback */
   avatarColor: string;
   bio?: string;
+}
+
+export interface Comment {
+  id: string;
+  authorId: string;
+  text: string;
+  createdAt: string;
 }
 
 export interface Specimen {
@@ -43,16 +47,14 @@ export interface Specimen {
   imageDataUrl: string;
   texture: TextureTag;
   palette: ColorPalette;
-  /** ISO datetime — when collected / photographed */
   collectedAt: string;
-  /** Optional place label */
   location?: string;
-  /** Optional author note */
   memo?: string;
   authorId: string;
   liked: boolean;
   saved: boolean;
   likeCount: number;
+  comments: Comment[];
   isSeed?: boolean;
 }
 
@@ -63,4 +65,12 @@ export interface CaptureDraft {
   location?: string;
   memo?: string;
   collectedAt?: string;
+}
+
+export interface UserPrefs {
+  followingIds: string[];
+  blockedAuthorIds: string[];
+  hiddenPostIds: string[];
+  /** Manual puzzle order; null = use sort modes */
+  customOrder: string[] | null;
 }

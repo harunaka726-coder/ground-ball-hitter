@@ -14,30 +14,31 @@ export function EarthApp() {
   const {
     ready,
     visible,
-    sortMode,
-    setSortMode,
-    textureFilter,
-    setTextureFilter,
+    sortModes,
+    toggleSortMode,
+    selectedTextures,
+    toggleTexture,
+    clearTextures,
     addFromCapture,
     toggleLiked,
     toggleSaved,
-    resetToSeeds,
+    reorderVisible,
+    resetView,
   } = useSpecimens();
   const { t } = useI18n();
   const [captureOpen, setCaptureOpen] = useState(false);
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white text-[var(--md-on-surface)]">
-      <SiteHeader showReset onReset={() => void resetToSeeds()}>
+      <SiteHeader>
         <div className="mx-auto max-w-6xl">
           <SortBar
-            sortMode={sortMode}
-            onSortModeChange={(mode) => {
-              setSortMode(mode);
-              if (mode !== "texture") setTextureFilter("all");
-            }}
-            textureFilter={textureFilter}
-            onTextureFilterChange={setTextureFilter}
+            sortModes={sortModes}
+            onToggleMode={toggleSortMode}
+            selectedTextures={selectedTextures}
+            onToggleTexture={toggleTexture}
+            onClearTextures={clearTextures}
+            onReset={resetView}
           />
         </div>
       </SiteHeader>
@@ -52,6 +53,8 @@ export function EarthApp() {
             specimens={visible}
             onToggleLiked={toggleLiked}
             onToggleSaved={toggleSaved}
+            onReorder={reorderVisible}
+            sortable
           />
         )}
       </main>

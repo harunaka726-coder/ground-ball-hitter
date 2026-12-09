@@ -25,6 +25,10 @@ export function AuthorPageClient() {
     savedByMe,
     toggleLiked,
     toggleSaved,
+    isFollowing,
+    toggleFollow,
+    prefs,
+    unblockAuthor,
   } = useSpecimens();
 
   const isMe = author?.id === CURRENT_USER_ID;
@@ -43,6 +47,10 @@ export function AuthorPageClient() {
       : isMe && tab === "saved"
         ? saved
         : posts;
+
+  const blocked =
+    author != null && prefs.blockedAuthorIds.includes(author.id);
+  const following = author != null && isFollowing(author.id);
 
   if (!author) {
     return (
@@ -77,7 +85,7 @@ export function AuthorPageClient() {
 
       <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 pb-4 pt-2">
         <Avatar author={author} size="lg" link={false} />
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-medium">{author.name}</h1>
           <p className="text-sm text-[var(--md-on-surface-variant)]">
             @{author.handle}
@@ -86,6 +94,25 @@ export function AuthorPageClient() {
             {posts.length}
           </p>
         </div>
+        {!isMe && (
+          <button
+            type="button"
+            onClick={() =>
+              blocked ? unblockAuthor(author.id) : toggleFollow(author.id)
+            }
+            className={`shrink-0 rounded-full px-4 py-2 text-sm ${
+              blocked || following
+                ? "bg-[var(--md-surface-container)] text-[var(--md-on-surface)]"
+                : "bg-[var(--md-primary)] text-white"
+            }`}
+          >
+            {blocked
+              ? t("unblockUser")
+              : following
+                ? t("unfollow")
+                : t("follow")}
+          </button>
+        )}
       </div>
 
       {isMe && (
@@ -117,6 +144,10 @@ export function AuthorPageClient() {
         {!ready ? (
           <div className="flex justify-center py-24">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
+          </div>
+        ) : blocked ? (
+          <div className="px-6 py-16 text-center text-sm text-[var(--md-on-surface-variant)]">
+            {t("blocked")}
           </div>
         ) : (
           <TileGrid

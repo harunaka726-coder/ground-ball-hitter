@@ -16,7 +16,7 @@ export default function HelpPage() {
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-white text-[var(--md-on-surface)]">
-      <SiteHeader />
+      <SiteHeader showBack />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
         <h1 className="text-2xl font-medium">{t("howToTitle")}</h1>
         <div className="mt-8 space-y-8">

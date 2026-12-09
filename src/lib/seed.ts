@@ -44,7 +44,7 @@ export const SEED_SPECS: SeedSpec[] = [
   { id: "seed-30", file: "seed-30-mossy-cobble.jpg", texture: "植物・落ち葉", daysAgo: 0, location: "Old town", memo: "Moss joints." },
 ];
 
-const SEED_VERSION = "photo-v3-meta";
+const SEED_VERSION = "photo-v5-social";
 
 export function seedImagePath(file: string): string {
   return `/seeds/${file}`;
@@ -73,6 +73,7 @@ export async function generateSeedSpecimens(): Promise<Specimen[]> {
         liked: false,
         saved: false,
         likeCount: baseLikes,
+        comments: [],
         isSeed: true,
       } satisfies Specimen;
     }),

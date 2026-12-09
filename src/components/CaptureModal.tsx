@@ -30,7 +30,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, textureLabel } = useI18n();
 
   const [step, setStep] = useState<Step>("camera");
   const [skipLevel, setSkipLevel] = useState(false);
@@ -40,6 +40,8 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
   const [texture, setTexture] = useState<TextureTag>("アスファルト");
   const [location, setLocation] = useState("");
   const [memo, setMemo] = useState("");
+  const [capturedDate, setCapturedDate] = useState("");
+  const [capturedTime, setCapturedTime] = useState("");
   const [busy, setBusy] = useState(false);
 
   const level = useDeviceLevel(open && step === "camera" && !skipLevel);
@@ -82,6 +84,8 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
       setTexture("アスファルト");
       setLocation("");
       setMemo("");
+      setCapturedDate("");
+      setCapturedTime("");
       setBusy(false);
       setCameraError(null);
       return;
@@ -142,13 +146,19 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
   const handleSave = async () => {
     if (!preview || !palette) return;
     setStep("saving");
+    let collectedAt = new Date().toISOString();
+    if (capturedDate) {
+      const time = capturedTime || "12:00";
+      const local = new Date(`${capturedDate}T${time}`);
+      if (!Number.isNaN(local.getTime())) collectedAt = local.toISOString();
+    }
     const created = await onCapture({
       imageDataUrl: preview,
       texture,
       palette,
       location,
       memo,
-      collectedAt: new Date().toISOString(),
+      collectedAt,
     });
     onClose();
     router.push(`/p/${created.id}`);
@@ -275,13 +285,38 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
                         : "bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)]"
                     }`}
                   >
-                    {tag}
+                    {textureLabel(tag)}
                   </button>
                 );
               })}
             </div>
 
-            <label className="mt-5 block">
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="mb-1.5 block text-xs text-[var(--md-on-surface-variant)]">
+                  {t("date")} ({t("optional")})
+                </span>
+                <input
+                  type="date"
+                  value={capturedDate}
+                  onChange={(e) => setCapturedDate(e.target.value)}
+                  className="w-full rounded-2xl bg-[var(--md-surface-container)] px-3 py-3 text-sm outline-none ring-[var(--md-primary)] focus:ring-2"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs text-[var(--md-on-surface-variant)]">
+                  {t("time")} ({t("optional")})
+                </span>
+                <input
+                  type="time"
+                  value={capturedTime}
+                  onChange={(e) => setCapturedTime(e.target.value)}
+                  className="w-full rounded-2xl bg-[var(--md-surface-container)] px-3 py-3 text-sm outline-none ring-[var(--md-primary)] focus:ring-2"
+                />
+              </label>
+            </div>
+
+            <label className="mt-3 block">
               <span className="mb-1.5 block text-xs text-[var(--md-on-surface-variant)]">
                 {t("location")} ({t("optional")})
               </span>

@@ -2,7 +2,7 @@
 
 **Ground-ball Hitter**
 
-Last updated: March 9, 2026
+Last updated: December 9, 2026
 
 This Privacy Policy describes how Ground-ball Hitter (“the App”, “we”, “us”) handles information when you use the App. The App is operated by Haru Nakajima.
 
@@ -56,5 +56,41 @@ We may update this Policy from time to time. The “Last updated” date at the 
 ## 11. Contact
 
 Questions about this Policy: [Contact form](https://forms.gle/LWqFmBoFtzxS328KA)
+
+© 2026 Haru Nakajima
+
+---
+
+# Terms of Use
+
+**Ground-ball Hitter**
+
+Last updated: December 9, 2026
+
+By using Ground-ball Hitter, you agree to these Terms. If you do not agree, do not use the App.
+
+## 1. The service
+
+The App lets users share nadir (straight-down) photos of ground surfaces. Content may be shown publicly worldwide. Features may change as the prototype evolves.
+
+## 2. Your content
+
+You keep rights to content you post. You grant us a worldwide, non-exclusive license to host, display, and distribute that content to operate the App. Do not post illegal, harmful, or abusive material (including sexual content involving minors, malware, or clear harassment). We may remove content or restrict access.
+
+## 3. Acceptable use
+
+Do not spam, scrape at abusive rates, impersonate others, circumvent blocks, or interfere with the App. Hide, block, and report tools are provided for community safety; misuse of reports is prohibited.
+
+## 4. Advertising
+
+The App may show third-party ads. Ad partners’ terms and privacy policies may also apply.
+
+## 5. Disclaimers
+
+The App is provided “as is” without warranties. To the fullest extent allowed by law, we are not liable for indirect or consequential damages arising from use of the App.
+
+## 6. Contact
+
+[Contact form](https://forms.gle/LWqFmBoFtzxS328KA)
 
 © 2026 Haru Nakajima

@@ -18,9 +18,9 @@ export function SiteFooter({ showAd = false }: SiteFooterProps) {
   return (
     <footer className="mt-auto w-full">
       {showAd && <AdSlot />}
-      <div className="border-t border-[var(--md-outline-variant)] px-4 py-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm text-[var(--md-on-surface-variant)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <nav className="flex flex-wrap gap-x-4 gap-y-2">
+      <div className="border-t border-[var(--md-outline-variant)] px-4 py-5">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 text-center text-[11px] leading-relaxed text-[var(--md-on-surface-variant)]">
+          <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <a
               href={PRIVACY_GITHUB_URL}
               target="_blank"
@@ -29,6 +29,16 @@ export function SiteFooter({ showAd = false }: SiteFooterProps) {
             >
               {t("privacy")}
             </a>
+            <span aria-hidden>·</span>
+            <a
+              href={`${PRIVACY_GITHUB_URL}#terms`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--md-on-surface)]"
+            >
+              {t("terms")}
+            </a>
+            <span aria-hidden>·</span>
             <a
               href={CONTACT}
               target="_blank"
@@ -37,6 +47,7 @@ export function SiteFooter({ showAd = false }: SiteFooterProps) {
             >
               {t("contact")}
             </a>
+            <span aria-hidden>·</span>
             <a
               href={WORKS}
               target="_blank"
@@ -46,7 +57,7 @@ export function SiteFooter({ showAd = false }: SiteFooterProps) {
               {t("otherWorks")}
             </a>
           </nav>
-          <p className="text-xs">© 2026 Haru Nakajima</p>
+          <p className="text-[10px]">© 2026 Haru Nakajima</p>
         </div>
       </div>
     </footer>

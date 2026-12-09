@@ -13,42 +13,87 @@ import {
 import { CURRENT_USER_ID } from "@/lib/authors";
 import { extractPaletteFromDataUrl } from "@/lib/colors";
 import { generateSeedSpecimens, SEED_VERSION } from "@/lib/seed";
-import { sortSpecimens } from "@/lib/sort";
+import { filterAndSortSpecimens, sortSpecimens } from "@/lib/sort";
 import type {
   CaptureDraft,
+  Comment,
   SortMode,
   Specimen,
   TextureTag,
+  UserPrefs,
 } from "@/lib/types";
 
-const STORAGE_KEY = "earth-sns-specimens-v4";
+const STORAGE_KEY = "earth-sns-specimens-v5";
+const PREFS_KEY = "earth-sns-prefs-v5";
 const VERSION_KEY = "earth-sns-seed-version";
 
-function createId() {
-  return `sp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const DEFAULT_PREFS: UserPrefs = {
+  followingIds: [],
+  blockedAuthorIds: [],
+  hiddenPostIds: [],
+  customOrder: null,
+};
+
+function createId(prefix = "sp") {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function persist(specimens: Specimen[]) {
+function loadPrefs(): UserPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as UserPrefs) };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function persistPrefs(prefs: UserPrefs) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+function persistSpecimens(specimens: Specimen[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(specimens));
     localStorage.setItem(VERSION_KEY, SEED_VERSION);
   } catch {
-    // ignore quota
+    // ignore
   }
+}
+
+function normalizeSpecimen(s: Specimen): Specimen {
+  return {
+    ...s,
+    comments: Array.isArray(s.comments) ? s.comments : [],
+  };
 }
 
 export interface SpecimensApi {
   ready: boolean;
   specimens: Specimen[];
   visible: Specimen[];
-  sortMode: SortMode;
-  setSortMode: (mode: SortMode) => void;
-  textureFilter: TextureTag | "all";
-  setTextureFilter: (filter: TextureTag | "all") => void;
+  sortModes: SortMode[];
+  toggleSortMode: (mode: SortMode) => void;
+  selectedTextures: TextureTag[];
+  toggleTexture: (tag: TextureTag) => void;
+  clearTextures: () => void;
+  prefs: UserPrefs;
   addFromCapture: (draft: CaptureDraft) => Promise<Specimen>;
   toggleLiked: (id: string) => void;
   toggleSaved: (id: string) => void;
   deleteSpecimen: (id: string) => void;
+  hidePost: (id: string) => void;
+  blockAuthor: (authorId: string) => void;
+  unblockAuthor: (authorId: string) => void;
+  toggleFollow: (authorId: string) => void;
+  isFollowing: (authorId: string) => boolean;
+  addComment: (postId: string, text: string) => void;
+  reorderVisible: (orderedIds: string[]) => void;
+  resetView: () => void;
   resetToSeeds: () => Promise<void>;
   getById: (id: string) => Specimen | undefined;
   byAuthor: (authorId: string) => Specimen[];
@@ -61,21 +106,23 @@ const SpecimensContext = createContext<SpecimensApi | null>(null);
 function useSpecimensState(): SpecimensApi {
   const [specimens, setSpecimens] = useState<Specimen[]>([]);
   const [ready, setReady] = useState(false);
-  const [sortMode, setSortMode] = useState<SortMode>("newest");
-  const [textureFilter, setTextureFilter] = useState<TextureTag | "all">(
-    "all",
-  );
+  const [sortModes, setSortModes] = useState<SortMode[]>(["newest"]);
+  const [selectedTextures, setSelectedTextures] = useState<TextureTag[]>([]);
+  const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
 
   useEffect(() => {
     let cancelled = false;
 
     async function boot() {
+      const loadedPrefs = loadPrefs();
+      if (!cancelled) setPrefs(loadedPrefs);
+
       try {
         const version = localStorage.getItem(VERSION_KEY);
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw && version === SEED_VERSION) {
-          const parsed = JSON.parse(raw) as Specimen[];
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          const parsed = (JSON.parse(raw) as Specimen[]).map(normalizeSpecimen);
+          if (parsed.length > 0) {
             if (!cancelled) {
               setSpecimens(parsed);
               setReady(true);
@@ -87,10 +134,10 @@ function useSpecimensState(): SpecimensApi {
         // seed
       }
 
-      const seeds = await generateSeedSpecimens();
+      const seeds = (await generateSeedSpecimens()).map(normalizeSpecimen);
       if (cancelled) return;
       setSpecimens(seeds);
-      persist(seeds);
+      persistSpecimens(seeds);
       setReady(true);
     }
 
@@ -102,13 +149,50 @@ function useSpecimensState(): SpecimensApi {
 
   useEffect(() => {
     if (!ready) return;
-    persist(specimens);
+    persistSpecimens(specimens);
   }, [specimens, ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    persistPrefs(prefs);
+  }, [prefs, ready]);
+
   const visible = useMemo(
-    () => sortSpecimens(specimens, sortMode, textureFilter),
-    [specimens, sortMode, textureFilter],
+    () =>
+      filterAndSortSpecimens(specimens, sortModes, selectedTextures, {
+        hiddenPostIds: prefs.hiddenPostIds,
+        blockedAuthorIds: prefs.blockedAuthorIds,
+        customOrder: prefs.customOrder,
+      }),
+    [specimens, sortModes, selectedTextures, prefs],
   );
+
+  const toggleSortMode = useCallback((mode: SortMode) => {
+    setSortModes((prev) => {
+      const has = prev.includes(mode);
+      if (has) {
+        const next = prev.filter((m) => m !== mode);
+        return next.length === 0 ? ["newest"] : next;
+      }
+      return [...prev, mode];
+    });
+    setPrefs((p) => ({ ...p, customOrder: null }));
+  }, []);
+
+  const toggleTexture = useCallback((tag: TextureTag) => {
+    setSelectedTextures((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+    setSortModes((modes) =>
+      modes.includes("texture") ? modes : [...modes, "texture"],
+    );
+    setPrefs((p) => ({ ...p, customOrder: null }));
+  }, []);
+
+  const clearTextures = useCallback(() => {
+    setSelectedTextures([]);
+    setPrefs((p) => ({ ...p, customOrder: null }));
+  }, []);
 
   const addFromCapture = useCallback(async (draft: CaptureDraft) => {
     const palette =
@@ -127,9 +211,11 @@ function useSpecimensState(): SpecimensApi {
       liked: false,
       saved: false,
       likeCount: 0,
+      comments: [],
     };
 
     setSpecimens((prev) => [next, ...prev]);
+    setPrefs((p) => ({ ...p, customOrder: null }));
     return next;
   }, []);
 
@@ -157,13 +243,85 @@ function useSpecimensState(): SpecimensApi {
     setSpecimens((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
+  const hidePost = useCallback((id: string) => {
+    setPrefs((p) => ({
+      ...p,
+      hiddenPostIds: p.hiddenPostIds.includes(id)
+        ? p.hiddenPostIds
+        : [...p.hiddenPostIds, id],
+    }));
+  }, []);
+
+  const blockAuthor = useCallback((authorId: string) => {
+    if (authorId === CURRENT_USER_ID) return;
+    setPrefs((p) => ({
+      ...p,
+      blockedAuthorIds: p.blockedAuthorIds.includes(authorId)
+        ? p.blockedAuthorIds
+        : [...p.blockedAuthorIds, authorId],
+      followingIds: p.followingIds.filter((id) => id !== authorId),
+    }));
+  }, []);
+
+  const unblockAuthor = useCallback((authorId: string) => {
+    setPrefs((p) => ({
+      ...p,
+      blockedAuthorIds: p.blockedAuthorIds.filter((id) => id !== authorId),
+    }));
+  }, []);
+
+  const toggleFollow = useCallback((authorId: string) => {
+    if (authorId === CURRENT_USER_ID) return;
+    setPrefs((p) => {
+      if (p.blockedAuthorIds.includes(authorId)) return p;
+      const following = p.followingIds.includes(authorId)
+        ? p.followingIds.filter((id) => id !== authorId)
+        : [...p.followingIds, authorId];
+      return { ...p, followingIds: following };
+    });
+  }, []);
+
+  const isFollowing = useCallback(
+    (authorId: string) => prefs.followingIds.includes(authorId),
+    [prefs.followingIds],
+  );
+
+  const addComment = useCallback((postId: string, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const comment: Comment = {
+      id: createId("c"),
+      authorId: CURRENT_USER_ID,
+      text: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    setSpecimens((prev) =>
+      prev.map((s) =>
+        s.id === postId
+          ? { ...s, comments: [...(s.comments ?? []), comment] }
+          : s,
+      ),
+    );
+  }, []);
+
+  const reorderVisible = useCallback((orderedIds: string[]) => {
+    setPrefs((p) => ({ ...p, customOrder: orderedIds }));
+  }, []);
+
+  const resetView = useCallback(() => {
+    setSortModes(["newest"]);
+    setSelectedTextures([]);
+    setPrefs((p) => ({ ...p, customOrder: null }));
+  }, []);
+
   const resetToSeeds = useCallback(async () => {
     setReady(false);
-    const seeds = await generateSeedSpecimens();
+    const seeds = (await generateSeedSpecimens()).map(normalizeSpecimen);
     setSpecimens(seeds);
-    persist(seeds);
+    persistSpecimens(seeds);
+    resetView();
     setReady(true);
-  }, []);
+  }, [resetView]);
 
   const getById = useCallback(
     (id: string) => specimens.find((s) => s.id === id),
@@ -173,45 +331,60 @@ function useSpecimensState(): SpecimensApi {
   const byAuthor = useCallback(
     (authorId: string) =>
       sortSpecimens(
-        specimens.filter((s) => s.authorId === authorId),
+        specimens.filter(
+          (s) =>
+            s.authorId === authorId &&
+            !prefs.hiddenPostIds.includes(s.id) &&
+            !prefs.blockedAuthorIds.includes(s.authorId),
+        ),
         "newest",
         "all",
       ),
-    [specimens],
+    [specimens, prefs],
   );
 
   const likedByMe = useCallback(
     () =>
       sortSpecimens(
-        specimens.filter((s) => s.liked),
+        specimens.filter((s) => s.liked && !prefs.hiddenPostIds.includes(s.id)),
         "newest",
         "all",
       ),
-    [specimens],
+    [specimens, prefs],
   );
 
   const savedByMe = useCallback(
     () =>
       sortSpecimens(
-        specimens.filter((s) => s.saved),
+        specimens.filter((s) => s.saved && !prefs.hiddenPostIds.includes(s.id)),
         "newest",
         "all",
       ),
-    [specimens],
+    [specimens, prefs],
   );
 
   return {
     ready,
     specimens,
     visible,
-    sortMode,
-    setSortMode,
-    textureFilter,
-    setTextureFilter,
+    sortModes,
+    toggleSortMode,
+    selectedTextures,
+    toggleTexture,
+    clearTextures,
+    prefs,
     addFromCapture,
     toggleLiked,
     toggleSaved,
     deleteSpecimen,
+    hidePost,
+    blockAuthor,
+    unblockAuthor,
+    toggleFollow,
+    isFollowing,
+    addComment,
+    reorderVisible,
+    resetView,
     resetToSeeds,
     getById,
     byAuthor,
