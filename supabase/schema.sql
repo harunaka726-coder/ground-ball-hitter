@@ -202,10 +202,19 @@ create policy "Ground images are publicly readable"
   on storage.objects for select
   using (bucket_id = 'ground-images');
 
-create policy "Authenticated users can upload ground images"
+-- Uploads live at "<user_id>/<post_id>.jpg" (see 002_storage_policies.sql)
+create policy "Users can upload ground images to own folder"
   on storage.objects for insert
-  with check (bucket_id = 'ground-images' and auth.role() = 'authenticated');
+  to authenticated
+  with check (
+    bucket_id = 'ground-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
 create policy "Users can delete own ground images"
   on storage.objects for delete
-  using (bucket_id = 'ground-images' and auth.uid() = owner);
+  to authenticated
+  using (
+    bucket_id = 'ground-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );

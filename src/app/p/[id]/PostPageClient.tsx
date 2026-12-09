@@ -19,7 +19,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
-import { CURRENT_USER_ID, getAuthor } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
 import { shareSpecimen } from "@/lib/share";
 
@@ -30,7 +29,7 @@ export function PostPageClient() {
   const id = params.id;
   const router = useRouter();
   const { t, locale, textureLabel } = useI18n();
-  const { requireAuth } = useAuth();
+  const { user, requireAuth } = useAuth();
   const {
     ready,
     getById,
@@ -102,8 +101,8 @@ export function PostPageClient() {
     );
   }
 
-  const author = getAuthor(specimen.authorId);
-  const isMine = specimen.authorId === CURRENT_USER_ID;
+  const author = specimen.author;
+  const isMine = !!user && specimen.authorId === user.id;
   const dateLabel = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
@@ -160,6 +159,8 @@ export function PostPageClient() {
                 icon={<EyeOff size={16} />}
                 label={t("hidePost")}
                 onClick={() => {
+                  setMenuOpen(false);
+                  if (!requireAuth()) return;
                   hidePost(specimen.id);
                   setToast(t("hidden"));
                   setMenuOpen(false);
@@ -171,6 +172,8 @@ export function PostPageClient() {
                   icon={<UserX size={16} />}
                   label={t("blockUser")}
                   onClick={() => {
+                    setMenuOpen(false);
+                    if (!requireAuth()) return;
                     blockAuthor(specimen.authorId);
                     setToast(t("blocked"));
                     setMenuOpen(false);
@@ -332,8 +335,8 @@ export function PostPageClient() {
             <h2 className="text-sm font-medium">{t("comments")}</h2>
             <ul className="mt-3 space-y-3">
               {(specimen.comments ?? []).map((c) => {
-                const ca = getAuthor(c.authorId);
-                const ownComment = c.authorId === CURRENT_USER_ID;
+                const ca = c.author;
+                const ownComment = !!user && c.authorId === user.id;
                 return (
                   <li key={c.id} className="flex items-start gap-2 text-sm">
                     <Avatar author={ca} size="sm" />

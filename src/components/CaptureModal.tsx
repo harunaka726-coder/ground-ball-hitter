@@ -47,6 +47,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
   const [capturedDate, setCapturedDate] = useState("");
   const [capturedTime, setCapturedTime] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const level = useDeviceLevel(open && step === "camera" && !skipLevel);
 
@@ -92,6 +93,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
       setCapturedTime("");
       setBusy(false);
       setCameraError(null);
+      setSaveError(null);
       return;
     }
     void startCamera();
@@ -161,6 +163,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
 
   const handleSave = async () => {
     if (!preview || !palette) return;
+    setSaveError(null);
     setStep("saving");
     let collectedAt = new Date().toISOString();
     if (capturedDate) {
@@ -168,16 +171,22 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
       const local = new Date(`${capturedDate}T${time}`);
       if (!Number.isNaN(local.getTime())) collectedAt = local.toISOString();
     }
-    const created = await onCapture({
-      imageDataUrl: preview,
-      texture,
-      palette,
-      location,
-      memo,
-      collectedAt,
-    });
-    onClose();
-    router.push(`/p/${created.id}`);
+    try {
+      const created = await onCapture({
+        imageDataUrl: preview,
+        texture,
+        palette,
+        location,
+        memo,
+        collectedAt,
+      });
+      onClose();
+      router.push(`/p/${created.id}`);
+    } catch (err) {
+      console.error("Failed to save post", err);
+      setSaveError(t("saveFailed"));
+      setStep("meta");
+    }
   };
 
   if (!open) return null;
@@ -362,6 +371,12 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
                 className="w-full resize-none rounded-2xl bg-[var(--md-surface-container)] px-3 py-3 text-sm outline-none ring-[var(--md-primary)] focus:ring-2"
               />
             </label>
+
+            {saveError && (
+              <p className="mt-4 text-center text-xs text-[#d93025]">
+                {saveError}
+              </p>
+            )}
 
             <button
               type="button"

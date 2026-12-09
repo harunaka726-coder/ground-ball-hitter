@@ -32,12 +32,14 @@ export interface Author {
   handle: string;
   name: string;
   avatarColor: string;
+  avatarUrl?: string;
   bio?: string;
 }
 
 export interface Comment {
   id: string;
   authorId: string;
+  author: Author;
   text: string;
   createdAt: string;
 }
@@ -47,14 +49,17 @@ export interface Specimen {
   imageDataUrl: string;
   texture: TextureTag;
   palette: ColorPalette;
+  /** ISO datetime — when collected / photographed */
   collectedAt: string;
   location?: string;
   memo?: string;
   authorId: string;
+  author: Author;
   liked: boolean;
   saved: boolean;
   likeCount: number;
   comments: Comment[];
+  /** Local sample specimens (not stored in the database) */
   isSeed?: boolean;
 }
 

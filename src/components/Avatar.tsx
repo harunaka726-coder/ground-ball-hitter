@@ -23,7 +23,15 @@ export function Avatar({
   className = "",
 }: AvatarProps) {
   const initial = author.name.slice(0, 1).toUpperCase();
-  const node = (
+  const node = author.avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={author.avatarUrl}
+      alt=""
+      title={`@${author.handle}`}
+      className={`inline-flex shrink-0 rounded-full object-cover ${SIZE[size]} ${className}`}
+    />
+  ) : (
     <span
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white ${SIZE[size]} ${className}`}
       style={{ backgroundColor: author.avatarColor }}

@@ -91,6 +91,7 @@ export type MessageKey =
   | "hueRange"
   | "fileTooLarge"
   | "dailyLimitReached"
+  | "saveFailed"
   | "datePlaceholder"
   | "timePlaceholder"
   | "cancel"
@@ -192,6 +193,7 @@ const EN: Dict = {
   hueRange: "Hue range",
   fileTooLarge: "Image must be 5 MB or smaller.",
   dailyLimitReached: "Daily post limit reached (20/day).",
+  saveFailed: "Could not save. Please try again.",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "Cancel",
@@ -281,6 +283,7 @@ const JA: Dict = {
   hueRange: "色相範囲",
   fileTooLarge: "画像は5MB以下にしてください。",
   dailyLimitReached: "本日の投稿上限（20件）に達しました。",
+  saveFailed: "保存できませんでした。もう一度お試しください。",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "キャンセル",

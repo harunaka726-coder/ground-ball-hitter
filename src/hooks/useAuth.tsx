@@ -11,9 +11,13 @@ import {
   type ReactNode,
 } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { fetchProfileById } from "@/lib/supabase/data";
+import type { Author } from "@/lib/types";
 
 export interface AuthApi {
   user: User | null;
+  /** Public profile row (handle, name, avatar) for the signed-in user */
+  profile: Author | null;
   loading: boolean;
   authOpen: boolean;
   openAuth: () => void;
@@ -29,8 +33,10 @@ const AuthContext = createContext<AuthApi | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Author | null>(null);
   const [loading, setLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
+  const uid = user?.id ?? null;
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -59,6 +65,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!uid) {
+      setProfile(null);
+      return;
+    }
+    let active = true;
+    fetchProfileById(uid)
+      .then((p) => {
+        if (active) setProfile(p);
+      })
+      .catch(() => {
+        if (active) setProfile(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [uid]);
 
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
@@ -101,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       user,
+      profile,
       loading,
       authOpen,
       openAuth,
@@ -112,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      profile,
       loading,
       authOpen,
       openAuth,

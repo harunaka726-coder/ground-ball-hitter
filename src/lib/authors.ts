@@ -1,51 +1,31 @@
 import type { Author } from "./types";
 
-export const CURRENT_USER_ID = "user-me";
-
+/** Local sample authors used by the seed specimens only. */
 export const AUTHORS: Author[] = [
-  {
-    id: CURRENT_USER_ID,
-    handle: "me",
-    name: "You",
-    avatarColor: "#556B2F",
-  },
-  {
-    id: "user-aiko",
-    handle: "aiko",
-    name: "Aiko",
-    avatarColor: "#E8710A",
-  },
-  {
-    id: "user-ken",
-    handle: "ken",
-    name: "Ken",
-    avatarColor: "#188038",
-  },
-  {
-    id: "user-mira",
-    handle: "mira",
-    name: "Mira",
-    avatarColor: "#A142F4",
-  },
-  {
-    id: "user-jun",
-    handle: "jun",
-    name: "Jun",
-    avatarColor: "#D93025",
-  },
-  {
-    id: "user-reo",
-    handle: "reo",
-    name: "Reo",
-    avatarColor: "#00897B",
-  },
+  { id: "user-aiko", handle: "aiko", name: "Aiko", avatarColor: "#E8710A" },
+  { id: "user-ken", handle: "ken", name: "Ken", avatarColor: "#188038" },
+  { id: "user-mira", handle: "mira", name: "Mira", avatarColor: "#A142F4" },
+  { id: "user-jun", handle: "jun", name: "Jun", avatarColor: "#D93025" },
+  { id: "user-reo", handle: "reo", name: "Reo", avatarColor: "#00897B" },
 ];
 
+const UNKNOWN_AUTHOR_COLOR = "#5F6368";
 const byId = new Map(AUTHORS.map((a) => [a.id, a]));
 const byHandle = new Map(AUTHORS.map((a) => [a.handle, a]));
 
+export function isLocalAuthorId(id: string): boolean {
+  return byId.has(id);
+}
+
 export function getAuthor(id: string): Author {
-  return byId.get(id) ?? AUTHORS[0];
+  return (
+    byId.get(id) ?? {
+      id,
+      handle: "unknown",
+      name: "Unknown",
+      avatarColor: UNKNOWN_AUTHOR_COLOR,
+    }
+  );
 }
 
 export function getAuthorByHandle(handle: string): Author | undefined {
@@ -53,6 +33,5 @@ export function getAuthorByHandle(handle: string): Author | undefined {
 }
 
 export function seedAuthorId(index: number): string {
-  const pool = AUTHORS.filter((a) => a.id !== CURRENT_USER_ID);
-  return pool[index % pool.length].id;
+  return AUTHORS[index % AUTHORS.length].id;
 }

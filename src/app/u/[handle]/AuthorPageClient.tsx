@@ -3,17 +3,17 @@
 import { ArrowLeft, Eye, EyeOff, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SortBar } from "@/components/SortBar";
 import { TileGrid } from "@/components/TileGrid";
 import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
-import { CURRENT_USER_ID, getAuthor, getAuthorByHandle } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
 import { filterAndSortSpecimens } from "@/lib/sort";
-import type { SortMode, TextureTag } from "@/lib/types";
+import { fetchProfileByHandle } from "@/lib/supabase/data";
+import type { Author, SortMode, TextureTag } from "@/lib/types";
 
 type Tab = "posts" | "liked" | "saved" | "hidden";
 const FULL_HUE: [number, number] = [0, 360];
@@ -21,11 +21,11 @@ const FULL_HUE: [number, number] = [0, 360];
 export function AuthorPageClient() {
   const params = useParams<{ handle: string }>();
   const handle = params.handle;
-  const author = getAuthorByHandle(handle);
   const { t } = useI18n();
   const { user, requireAuth, signOut } = useAuth();
   const {
     ready,
+    knownAuthors,
     byAuthor,
     likedByMe,
     savedByMe,
@@ -39,7 +39,34 @@ export function AuthorPageClient() {
     unblockAuthor,
   } = useSpecimens();
 
-  const isMe = author?.id === CURRENT_USER_ID;
+  // Resolve the author from data we already have; otherwise look the handle up.
+  const knownAuthor = useMemo(
+    () => knownAuthors.find((a) => a.handle === handle) ?? null,
+    [knownAuthors, handle],
+  );
+  const [fetchedAuthor, setFetchedAuthor] = useState<Author | null>(null);
+  const [lookupDone, setLookupDone] = useState(false);
+
+  useEffect(() => {
+    if (!ready || knownAuthor) return;
+    let active = true;
+    fetchProfileByHandle(handle)
+      .then((p) => {
+        if (!active) return;
+        setFetchedAuthor(p);
+        setLookupDone(true);
+      })
+      .catch(() => {
+        if (active) setLookupDone(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, knownAuthor, handle]);
+
+  const author = knownAuthor ?? fetchedAuthor;
+  const isMe = !!user && author?.id === user.id;
+
   const [tab, setTab] = useState<Tab>("posts");
 
   // Local filter/sort state for profile lists (posts / liked / saved)
@@ -98,9 +125,18 @@ export function AuthorPageClient() {
   const liked = useMemo(() => likedByMe(), [likedByMe]);
   const saved = useMemo(() => savedByMe(), [savedByMe]);
   const hiddenList = useMemo(() => hiddenSpecimens(), [hiddenSpecimens]);
-  const blockedList = useMemo(
-    () => prefs.blockedAuthorIds.map((id) => getAuthor(id)),
-    [prefs.blockedAuthorIds],
+  const blockedList = useMemo<Author[]>(
+    () =>
+      prefs.blockedAuthorIds.map(
+        (id) =>
+          knownAuthors.find((a) => a.id === id) ?? {
+            id,
+            handle: "unknown",
+            name: "Unknown",
+            avatarColor: "#5F6368",
+          },
+      ),
+    [prefs.blockedAuthorIds, knownAuthors],
   );
 
   const rawList =
@@ -121,11 +157,18 @@ export function AuthorPageClient() {
     [rawList, sortModes, selectedTextures, customOrder, hueRange],
   );
 
-  const blocked =
-    author != null && prefs.blockedAuthorIds.includes(author.id);
+  const blocked = author != null && prefs.blockedAuthorIds.includes(author.id);
   const following = author != null && isFollowing(author.id);
 
   if (!author) {
+    const loading = !ready || (!knownAuthor && !lookupDone);
+    if (loading) {
+      return (
+        <div className="flex min-h-full flex-1 items-center justify-center bg-white">
+          <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 bg-white">
         <p className="text-sm text-[var(--md-on-surface-variant)]">
@@ -167,7 +210,7 @@ export function AuthorPageClient() {
             {posts.length}
           </p>
         </div>
-        {isMe && user ? (
+        {isMe ? (
           <button
             type="button"
             onClick={() => void signOut()}
@@ -177,7 +220,7 @@ export function AuthorPageClient() {
           >
             <LogOut size={18} />
           </button>
-        ) : !isMe ? (
+        ) : (
           <button
             type="button"
             onClick={() => {
@@ -197,7 +240,7 @@ export function AuthorPageClient() {
                 ? t("unfollow")
                 : t("follow")}
           </button>
-        ) : null}
+        )}
       </div>
 
       {isMe && (
@@ -257,11 +300,7 @@ export function AuthorPageClient() {
       )}
 
       <main className="mx-auto w-full max-w-6xl flex-1 pb-12">
-        {!ready ? (
-          <div className="flex justify-center py-24">
-            <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
-          </div>
-        ) : isMe && tab === "hidden" ? (
+        {isMe && tab === "hidden" ? (
           <div className="mx-auto max-w-2xl space-y-8 px-4 py-6">
             <section>
               <h2 className="text-sm font-medium text-[var(--md-on-surface-variant)]">
@@ -338,11 +377,19 @@ export function AuthorPageClient() {
           <div className="px-6 py-16 text-center text-sm text-[var(--md-on-surface-variant)]">
             {t("blocked")}
           </div>
+        ) : !ready ? (
+          <div className="flex justify-center py-24">
+            <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
+          </div>
         ) : (
           <TileGrid
             specimens={list}
-            onToggleLiked={toggleLiked}
-            onToggleSaved={toggleSaved}
+            onToggleLiked={(id) => {
+              if (requireAuth()) toggleLiked(id);
+            }}
+            onToggleSaved={(id) => {
+              if (requireAuth()) toggleSaved(id);
+            }}
             onReorder={setCustomOrder}
             sortable
           />

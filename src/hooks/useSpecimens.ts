@@ -10,12 +10,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CURRENT_USER_ID } from "@/lib/authors";
+import { useAuth } from "@/hooks/useAuth";
+import { AUTHORS, isLocalAuthorId } from "@/lib/authors";
 import { extractPaletteFromDataUrl } from "@/lib/colors";
 import { DAILY_POST_LIMIT } from "@/lib/limits";
-import { generateSeedSpecimens, SEED_VERSION } from "@/lib/seed";
+import { generateSeedSpecimens } from "@/lib/seed";
 import { filterAndSortSpecimens, sortSpecimens } from "@/lib/sort";
+import * as db from "@/lib/supabase/data";
 import type {
+  Author,
   CaptureDraft,
   Comment,
   SortMode,
@@ -24,55 +27,57 @@ import type {
   UserPrefs,
 } from "@/lib/types";
 
-const STORAGE_KEY = "earth-sns-specimens-v5";
-const PREFS_KEY = "earth-sns-prefs-v5";
-const VERSION_KEY = "earth-sns-seed-version";
-
-const DEFAULT_PREFS: UserPrefs = {
-  followingIds: [],
-  blockedAuthorIds: [],
-  hiddenPostIds: [],
-  customOrder: null,
+const OVERLAY_KEY = "gbh-seed-overlay-v1";
+const FULL_HUE_RANGE: [number, number] = [0, 360];
+const GUEST_AUTHOR: Author = {
+  id: "guest",
+  handle: "guest",
+  name: "Guest",
+  avatarColor: "#5F6368",
 };
 
-const FULL_HUE_RANGE: [number, number] = [0, 360];
+/**
+ * Per-user local state for the sample (seed) specimens, which are not stored
+ * in the database. Real posts use Supabase.
+ */
+interface Overlay {
+  liked: string[];
+  saved: string[];
+  hidden: string[];
+  blocked: string[];
+  following: string[];
+  comments: Record<string, Comment[]>;
+}
 
-function createId(prefix = "sp") {
+const EMPTY_OVERLAY: Overlay = {
+  liked: [],
+  saved: [],
+  hidden: [],
+  blocked: [],
+  following: [],
+  comments: {},
+};
+
+function loadOverlayAll(): Record<string, Overlay> {
+  try {
+    const raw = localStorage.getItem(OVERLAY_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, Overlay>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function toggleIn(list: string[], id: string, on: boolean): string[] {
+  const without = list.filter((x) => x !== id);
+  return on ? [...without, id] : without;
+}
+
+function unique(list: string[]): string[] {
+  return [...new Set(list)];
+}
+
+function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function loadPrefs(): UserPrefs {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return { ...DEFAULT_PREFS };
-    return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as UserPrefs) };
-  } catch {
-    return { ...DEFAULT_PREFS };
-  }
-}
-
-function persistPrefs(prefs: UserPrefs) {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // ignore
-  }
-}
-
-function persistSpecimens(specimens: Specimen[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(specimens));
-    localStorage.setItem(VERSION_KEY, SEED_VERSION);
-  } catch {
-    // ignore
-  }
-}
-
-function normalizeSpecimen(s: Specimen): Specimen {
-  return {
-    ...s,
-    comments: Array.isArray(s.comments) ? s.comments : [],
-  };
 }
 
 function isSameLocalDay(iso: string, ref: Date): boolean {
@@ -88,6 +93,8 @@ export interface SpecimensApi {
   ready: boolean;
   specimens: Specimen[];
   visible: Specimen[];
+  /** Every author we know about (sample authors, posters, and the signed-in user) */
+  knownAuthors: Author[];
   sortModes: SortMode[];
   toggleSortMode: (mode: SortMode) => void;
   selectedTextures: TextureTag[];
@@ -112,7 +119,6 @@ export interface SpecimensApi {
   deleteComment: (postId: string, commentId: string) => void;
   reorderVisible: (orderedIds: string[]) => void;
   resetView: () => void;
-  resetToSeeds: () => Promise<void>;
   getById: (id: string) => Specimen | undefined;
   byAuthor: (authorId: string) => Specimen[];
   likedByMe: () => Specimen[];
@@ -123,96 +129,186 @@ export interface SpecimensApi {
 const SpecimensContext = createContext<SpecimensApi | null>(null);
 
 function useSpecimensState(): SpecimensApi {
-  const [specimens, setSpecimens] = useState<Specimen[]>([]);
-  const [ready, setReady] = useState(false);
+  const { user, profile, loading: authLoading } = useAuth();
+  const uid = user?.id ?? null;
+  const userKey = uid ?? "guest";
+
+  // Sample specimens (local)
+  const [seedBase, setSeedBase] = useState<Specimen[]>([]);
+  const [seedsReady, setSeedsReady] = useState(false);
+
+  // Database-backed data
+  const [dbPosts, setDbPosts] = useState<Specimen[]>([]);
+  const [dbState, setDbState] = useState<db.FeedState>({
+    hidden: [],
+    blocked: [],
+    following: [],
+  });
+  const [feedReady, setFeedReady] = useState(false);
+
+  // Local overlay for sample specimens, keyed by user
+  const [overlayAll, setOverlayAll] = useState<Record<string, Overlay>>({});
+  const [overlayLoaded, setOverlayLoaded] = useState(false);
+
+  // View state
   const [sortModes, setSortModes] = useState<SortMode[]>(["newest"]);
   const [selectedTextures, setSelectedTextures] = useState<TextureTag[]>([]);
-  const [hueRange, setHueRangeState] = useState<[number, number]>(
-    FULL_HUE_RANGE,
-  );
-  const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
+  const [hueRange, setHueRangeState] =
+    useState<[number, number]>(FULL_HUE_RANGE);
+  const [customOrder, setCustomOrder] = useState<string[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function boot() {
-      const loadedPrefs = loadPrefs();
-      if (!cancelled) setPrefs(loadedPrefs);
-
-      try {
-        const version = localStorage.getItem(VERSION_KEY);
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw && version === SEED_VERSION) {
-          const parsed = (JSON.parse(raw) as Specimen[]).map(normalizeSpecimen);
-          if (parsed.length > 0) {
-            if (!cancelled) {
-              setSpecimens(parsed);
-              setReady(true);
-            }
-            return;
-          }
-        }
-      } catch {
-        // seed
-      }
-
-      const seeds = (await generateSeedSpecimens()).map(normalizeSpecimen);
+    generateSeedSpecimens().then((seeds) => {
       if (cancelled) return;
-      setSpecimens(seeds);
-      persistSpecimens(seeds);
-      setReady(true);
-    }
-
-    void boot();
+      setSeedBase(seeds);
+      setSeedsReady(true);
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    persistSpecimens(specimens);
-  }, [specimens, ready]);
+    setOverlayAll(loadOverlayAll());
+    setOverlayLoaded(true);
+  }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    persistPrefs(prefs);
-  }, [prefs, ready]);
+    if (!overlayLoaded) return;
+    try {
+      localStorage.setItem(OVERLAY_KEY, JSON.stringify(overlayAll));
+    } catch {
+      // ignore quota
+    }
+  }, [overlayAll, overlayLoaded]);
+
+  const loadFeed = useCallback(async () => {
+    try {
+      const feed = await db.fetchFeed(uid);
+      if (feed) {
+        setDbPosts(feed.posts);
+        setDbState(feed.state);
+      }
+    } catch (err) {
+      console.error("Failed to load feed", err);
+    } finally {
+      setFeedReady(true);
+    }
+  }, [uid]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    void loadFeed();
+  }, [authLoading, loadFeed]);
+
+  const overlay = overlayAll[userKey] ?? EMPTY_OVERLAY;
+
+  const updateOverlay = useCallback(
+    (fn: (o: Overlay) => Overlay) => {
+      setOverlayAll((prev) => ({
+        ...prev,
+        [userKey]: fn(prev[userKey] ?? EMPTY_OVERLAY),
+      }));
+    },
+    [userKey],
+  );
+
+  const seeds = useMemo<Specimen[]>(
+    () =>
+      seedBase.map((s) => {
+        const liked = overlay.liked.includes(s.id);
+        return {
+          ...s,
+          liked,
+          saved: overlay.saved.includes(s.id),
+          likeCount: s.likeCount + (liked ? 1 : 0),
+          comments: overlay.comments[s.id] ?? [],
+        };
+      }),
+    [seedBase, overlay],
+  );
+
+  const specimens = useMemo(() => [...seeds, ...dbPosts], [seeds, dbPosts]);
+
+  const hiddenIds = useMemo(
+    () => unique([...overlay.hidden, ...dbState.hidden]),
+    [overlay.hidden, dbState.hidden],
+  );
+  const blockedIds = useMemo(
+    () => unique([...overlay.blocked, ...dbState.blocked]),
+    [overlay.blocked, dbState.blocked],
+  );
+  const followingIds = useMemo(
+    () => unique([...overlay.following, ...dbState.following]),
+    [overlay.following, dbState.following],
+  );
+
+  const prefs: UserPrefs = useMemo(
+    () => ({
+      hiddenPostIds: hiddenIds,
+      blockedAuthorIds: blockedIds,
+      followingIds,
+      customOrder,
+    }),
+    [hiddenIds, blockedIds, followingIds, customOrder],
+  );
+
+  const knownAuthors = useMemo(() => {
+    const map = new Map<string, Author>();
+    AUTHORS.forEach((a) => map.set(a.id, a));
+    specimens.forEach((s) => map.set(s.author.id, s.author));
+    if (profile) map.set(profile.id, profile);
+    return [...map.values()];
+  }, [specimens, profile]);
+
+  const ready = seedsReady && feedReady && overlayLoaded;
 
   const visible = useMemo(
     () =>
       filterAndSortSpecimens(specimens, sortModes, selectedTextures, {
-        hiddenPostIds: prefs.hiddenPostIds,
-        blockedAuthorIds: prefs.blockedAuthorIds,
-        customOrder: prefs.customOrder,
+        hiddenPostIds: hiddenIds,
+        blockedAuthorIds: blockedIds,
+        customOrder,
         hueRange,
       }),
-    [specimens, sortModes, selectedTextures, prefs, hueRange],
+    [
+      specimens,
+      sortModes,
+      selectedTextures,
+      hiddenIds,
+      blockedIds,
+      customOrder,
+      hueRange,
+    ],
   );
 
   const todayPostCount = useMemo(() => {
-    if (!ready) return 0;
+    if (!feedReady || !uid) return 0;
     const now = new Date();
-    return specimens.filter(
-      (s) =>
-        s.authorId === CURRENT_USER_ID &&
-        !s.isSeed &&
-        isSameLocalDay(s.collectedAt, now),
+    return dbPosts.filter(
+      (s) => s.authorId === uid && isSameLocalDay(s.collectedAt, now),
     ).length;
-  }, [ready, specimens]);
+  }, [feedReady, uid, dbPosts]);
 
   const canPostToday = todayPostCount < DAILY_POST_LIMIT;
 
+  const isSeedPost = useCallback(
+    (id: string) => seedBase.some((s) => s.id === id),
+    [seedBase],
+  );
+
+  // ----- View controls -----
+
   const toggleSortMode = useCallback((mode: SortMode) => {
     setSortModes((prev) => {
-      const has = prev.includes(mode);
-      if (has) {
+      if (prev.includes(mode)) {
         const next = prev.filter((m) => m !== mode);
         return next.length === 0 ? ["newest"] : next;
       }
       return [...prev, mode];
     });
-    setPrefs((p) => ({ ...p, customOrder: null }));
+    setCustomOrder(null);
   }, []);
 
   const toggleTexture = useCallback((tag: TextureTag) => {
@@ -222,12 +318,12 @@ function useSpecimensState(): SpecimensApi {
     setSortModes((modes) =>
       modes.includes("texture") ? modes : [...modes, "texture"],
     );
-    setPrefs((p) => ({ ...p, customOrder: null }));
+    setCustomOrder(null);
   }, []);
 
   const clearTextures = useCallback(() => {
     setSelectedTextures([]);
-    setPrefs((p) => ({ ...p, customOrder: null }));
+    setCustomOrder(null);
   }, []);
 
   const setHueRange = useCallback((range: [number, number]) => {
@@ -237,157 +333,234 @@ function useSpecimensState(): SpecimensApi {
     setSortModes((modes) =>
       modes.includes("hue") ? modes : [...modes, "hue"],
     );
-    setPrefs((p) => ({ ...p, customOrder: null }));
-  }, []);
-
-  const addFromCapture = useCallback(async (draft: CaptureDraft) => {
-    const palette =
-      draft.palette ?? (await extractPaletteFromDataUrl(draft.imageDataUrl));
-
-    const next: Specimen = {
-      id: createId(),
-      imageDataUrl: draft.imageDataUrl,
-      texture: draft.texture,
-      palette,
-      collectedAt: draft.collectedAt ?? new Date().toISOString(),
-      location: draft.location?.trim() || undefined,
-      memo: draft.memo?.trim() || undefined,
-      authorId: CURRENT_USER_ID,
-      liked: false,
-      saved: false,
-      likeCount: 0,
-      comments: [],
-    };
-
-    setSpecimens((prev) => [next, ...prev]);
-    setPrefs((p) => ({ ...p, customOrder: null }));
-    return next;
-  }, []);
-
-  const toggleLiked = useCallback((id: string) => {
-    setSpecimens((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        const liked = !s.liked;
-        return {
-          ...s,
-          liked,
-          likeCount: Math.max(0, s.likeCount + (liked ? 1 : -1)),
-        };
-      }),
-    );
-  }, []);
-
-  const toggleSaved = useCallback((id: string) => {
-    setSpecimens((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, saved: !s.saved } : s)),
-    );
-  }, []);
-
-  const deleteSpecimen = useCallback((id: string) => {
-    setSpecimens((prev) => prev.filter((s) => s.id !== id));
-  }, []);
-
-  const hidePost = useCallback((id: string) => {
-    setPrefs((p) => ({
-      ...p,
-      hiddenPostIds: p.hiddenPostIds.includes(id)
-        ? p.hiddenPostIds
-        : [...p.hiddenPostIds, id],
-    }));
-  }, []);
-
-  const unhidePost = useCallback((id: string) => {
-    setPrefs((p) => ({
-      ...p,
-      hiddenPostIds: p.hiddenPostIds.filter((x) => x !== id),
-    }));
-  }, []);
-
-  const blockAuthor = useCallback((authorId: string) => {
-    if (authorId === CURRENT_USER_ID) return;
-    setPrefs((p) => ({
-      ...p,
-      blockedAuthorIds: p.blockedAuthorIds.includes(authorId)
-        ? p.blockedAuthorIds
-        : [...p.blockedAuthorIds, authorId],
-      followingIds: p.followingIds.filter((id) => id !== authorId),
-    }));
-  }, []);
-
-  const unblockAuthor = useCallback((authorId: string) => {
-    setPrefs((p) => ({
-      ...p,
-      blockedAuthorIds: p.blockedAuthorIds.filter((id) => id !== authorId),
-    }));
-  }, []);
-
-  const toggleFollow = useCallback((authorId: string) => {
-    if (authorId === CURRENT_USER_ID) return;
-    setPrefs((p) => {
-      if (p.blockedAuthorIds.includes(authorId)) return p;
-      const following = p.followingIds.includes(authorId)
-        ? p.followingIds.filter((id) => id !== authorId)
-        : [...p.followingIds, authorId];
-      return { ...p, followingIds: following };
-    });
-  }, []);
-
-  const isFollowing = useCallback(
-    (authorId: string) => prefs.followingIds.includes(authorId),
-    [prefs.followingIds],
-  );
-
-  const addComment = useCallback((postId: string, text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const comment: Comment = {
-      id: createId("c"),
-      authorId: CURRENT_USER_ID,
-      text: trimmed,
-      createdAt: new Date().toISOString(),
-    };
-    setSpecimens((prev) =>
-      prev.map((s) =>
-        s.id === postId
-          ? { ...s, comments: [...(s.comments ?? []), comment] }
-          : s,
-      ),
-    );
-  }, []);
-
-  const deleteComment = useCallback((postId: string, commentId: string) => {
-    setSpecimens((prev) =>
-      prev.map((s) =>
-        s.id === postId
-          ? {
-              ...s,
-              comments: (s.comments ?? []).filter((c) => c.id !== commentId),
-            }
-          : s,
-      ),
-    );
+    setCustomOrder(null);
   }, []);
 
   const reorderVisible = useCallback((orderedIds: string[]) => {
-    setPrefs((p) => ({ ...p, customOrder: orderedIds }));
+    setCustomOrder(orderedIds);
   }, []);
 
   const resetView = useCallback(() => {
     setSortModes(["newest"]);
     setSelectedTextures([]);
     setHueRangeState(FULL_HUE_RANGE);
-    setPrefs((p) => ({ ...p, customOrder: null }));
+    setCustomOrder(null);
   }, []);
 
-  const resetToSeeds = useCallback(async () => {
-    setReady(false);
-    const seeds = (await generateSeedSpecimens()).map(normalizeSpecimen);
-    setSpecimens(seeds);
-    persistSpecimens(seeds);
-    resetView();
-    setReady(true);
-  }, [resetView]);
+  // ----- Posts -----
+
+  const addFromCapture = useCallback(
+    async (draft: CaptureDraft) => {
+      if (!uid) throw new Error("Not signed in");
+      if (!canPostToday) throw new Error("Daily limit reached");
+      const palette =
+        draft.palette ?? (await extractPaletteFromDataUrl(draft.imageDataUrl));
+      const created = await db.createPost({ ...draft, palette }, uid);
+      setDbPosts((prev) => [created, ...prev]);
+      setCustomOrder(null);
+      return created;
+    },
+    [uid, canPostToday],
+  );
+
+  const toggleLiked = useCallback(
+    (id: string) => {
+      const target = specimens.find((s) => s.id === id);
+      if (!target) return;
+      const next = !target.liked;
+      if (target.isSeed) {
+        updateOverlay((o) => ({ ...o, liked: toggleIn(o.liked, id, next) }));
+        return;
+      }
+      setDbPosts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                liked: next,
+                likeCount: Math.max(0, p.likeCount + (next ? 1 : -1)),
+              }
+            : p,
+        ),
+      );
+      if (uid) db.setLike(id, uid, next).catch(() => void loadFeed());
+    },
+    [specimens, uid, updateOverlay, loadFeed],
+  );
+
+  const toggleSaved = useCallback(
+    (id: string) => {
+      const target = specimens.find((s) => s.id === id);
+      if (!target) return;
+      const next = !target.saved;
+      if (target.isSeed) {
+        updateOverlay((o) => ({ ...o, saved: toggleIn(o.saved, id, next) }));
+        return;
+      }
+      setDbPosts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, saved: next } : p)),
+      );
+      if (uid) db.setSave(id, uid, next).catch(() => void loadFeed());
+    },
+    [specimens, uid, updateOverlay, loadFeed],
+  );
+
+  const deleteSpecimen = useCallback(
+    (id: string) => {
+      const target = dbPosts.find((p) => p.id === id);
+      if (!target || !uid || target.authorId !== uid) return;
+      setDbPosts((prev) => prev.filter((p) => p.id !== id));
+      db.deletePost(id, uid).catch(() => void loadFeed());
+    },
+    [dbPosts, uid, loadFeed],
+  );
+
+  const setPostHidden = useCallback(
+    (id: string, on: boolean) => {
+      if (isSeedPost(id)) {
+        updateOverlay((o) => ({ ...o, hidden: toggleIn(o.hidden, id, on) }));
+        return;
+      }
+      setDbState((s) => ({ ...s, hidden: toggleIn(s.hidden, id, on) }));
+      if (uid) db.setHidden(id, uid, on).catch(() => void loadFeed());
+    },
+    [isSeedPost, updateOverlay, uid, loadFeed],
+  );
+
+  const hidePost = useCallback(
+    (id: string) => setPostHidden(id, true),
+    [setPostHidden],
+  );
+  const unhidePost = useCallback(
+    (id: string) => setPostHidden(id, false),
+    [setPostHidden],
+  );
+
+  // ----- Authors -----
+
+  const setAuthorBlocked = useCallback(
+    (authorId: string, on: boolean) => {
+      if (authorId === uid) return;
+      if (isLocalAuthorId(authorId)) {
+        updateOverlay((o) => ({
+          ...o,
+          blocked: toggleIn(o.blocked, authorId, on),
+          following: on
+            ? o.following.filter((x) => x !== authorId)
+            : o.following,
+        }));
+        return;
+      }
+      setDbState((s) => ({
+        ...s,
+        blocked: toggleIn(s.blocked, authorId, on),
+        following: on ? s.following.filter((x) => x !== authorId) : s.following,
+      }));
+      if (uid) db.setBlock(uid, authorId, on).catch(() => void loadFeed());
+    },
+    [uid, updateOverlay, loadFeed],
+  );
+
+  const blockAuthor = useCallback(
+    (authorId: string) => setAuthorBlocked(authorId, true),
+    [setAuthorBlocked],
+  );
+  const unblockAuthor = useCallback(
+    (authorId: string) => setAuthorBlocked(authorId, false),
+    [setAuthorBlocked],
+  );
+
+  const isFollowing = useCallback(
+    (authorId: string) => followingIds.includes(authorId),
+    [followingIds],
+  );
+
+  const toggleFollow = useCallback(
+    (authorId: string) => {
+      if (authorId === uid || blockedIds.includes(authorId)) return;
+      const on = !followingIds.includes(authorId);
+      if (isLocalAuthorId(authorId)) {
+        updateOverlay((o) => ({
+          ...o,
+          following: toggleIn(o.following, authorId, on),
+        }));
+        return;
+      }
+      setDbState((s) => ({
+        ...s,
+        following: toggleIn(s.following, authorId, on),
+      }));
+      if (uid) db.setFollow(uid, authorId, on).catch(() => void loadFeed());
+    },
+    [uid, blockedIds, followingIds, updateOverlay, loadFeed],
+  );
+
+  // ----- Comments -----
+
+  const addComment = useCallback(
+    (postId: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      if (isSeedPost(postId)) {
+        const local: Comment = {
+          id: newId("c"),
+          authorId: uid ?? GUEST_AUTHOR.id,
+          author: profile ?? GUEST_AUTHOR,
+          text: trimmed,
+          createdAt: new Date().toISOString(),
+        };
+        updateOverlay((o) => ({
+          ...o,
+          comments: {
+            ...o.comments,
+            [postId]: [...(o.comments[postId] ?? []), local],
+          },
+        }));
+        return;
+      }
+      if (!uid) return;
+      db.addComment(postId, uid, trimmed)
+        .then((comment) =>
+          setDbPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId
+                ? { ...p, comments: [...p.comments, comment] }
+                : p,
+            ),
+          ),
+        )
+        .catch(() => void loadFeed());
+    },
+    [isSeedPost, uid, profile, updateOverlay, loadFeed],
+  );
+
+  const deleteComment = useCallback(
+    (postId: string, commentId: string) => {
+      if (isSeedPost(postId)) {
+        updateOverlay((o) => ({
+          ...o,
+          comments: {
+            ...o.comments,
+            [postId]: (o.comments[postId] ?? []).filter(
+              (c) => c.id !== commentId,
+            ),
+          },
+        }));
+        return;
+      }
+      setDbPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? { ...p, comments: p.comments.filter((c) => c.id !== commentId) }
+            : p,
+        ),
+      );
+      db.deleteComment(commentId).catch(() => void loadFeed());
+    },
+    [isSeedPost, updateOverlay, loadFeed],
+  );
+
+  // ----- Lookups -----
 
   const getById = useCallback(
     (id: string) => specimens.find((s) => s.id === id),
@@ -400,45 +573,45 @@ function useSpecimensState(): SpecimensApi {
         specimens.filter(
           (s) =>
             s.authorId === authorId &&
-            !prefs.hiddenPostIds.includes(s.id) &&
-            !prefs.blockedAuthorIds.includes(s.authorId),
+            !hiddenIds.includes(s.id) &&
+            !blockedIds.includes(s.authorId),
         ),
         "newest",
         "all",
       ),
-    [specimens, prefs],
+    [specimens, hiddenIds, blockedIds],
   );
 
   const likedByMe = useCallback(
     () =>
       sortSpecimens(
-        specimens.filter((s) => s.liked && !prefs.hiddenPostIds.includes(s.id)),
+        specimens.filter((s) => s.liked && !hiddenIds.includes(s.id)),
         "newest",
         "all",
       ),
-    [specimens, prefs],
+    [specimens, hiddenIds],
   );
 
   const savedByMe = useCallback(
     () =>
       sortSpecimens(
-        specimens.filter((s) => s.saved && !prefs.hiddenPostIds.includes(s.id)),
+        specimens.filter((s) => s.saved && !hiddenIds.includes(s.id)),
         "newest",
         "all",
       ),
-    [specimens, prefs],
+    [specimens, hiddenIds],
   );
 
   const hiddenSpecimens = useCallback(
-    () =>
-      specimens.filter((s) => prefs.hiddenPostIds.includes(s.id)),
-    [specimens, prefs.hiddenPostIds],
+    () => specimens.filter((s) => hiddenIds.includes(s.id)),
+    [specimens, hiddenIds],
   );
 
   return {
     ready,
     specimens,
     visible,
+    knownAuthors,
     sortModes,
     toggleSortMode,
     selectedTextures,
@@ -463,7 +636,6 @@ function useSpecimensState(): SpecimensApi {
     deleteComment,
     reorderVisible,
     resetView,
-    resetToSeeds,
     getById,
     byAuthor,
     likedByMe,

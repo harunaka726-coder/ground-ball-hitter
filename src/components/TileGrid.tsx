@@ -20,7 +20,6 @@ import { Bookmark, Heart, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { getAuthor } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
 import { shareSpecimen } from "@/lib/share";
 import type { Specimen } from "@/lib/types";
@@ -209,7 +208,7 @@ function TileFace({
   onInteract?: () => void;
 }) {
   const { t } = useI18n();
-  const author = getAuthor(specimen.authorId);
+  const author = specimen.author;
 
   return (
     <article className="group relative aspect-square overflow-hidden bg-[var(--md-surface-container)]">

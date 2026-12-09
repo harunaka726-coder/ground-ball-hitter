@@ -1,4 +1,4 @@
-import { seedAuthorId } from "./authors";
+import { getAuthor, seedAuthorId } from "./authors";
 import { extractPaletteFromDataUrl } from "./colors";
 import type { Specimen, TextureTag } from "./types";
 
@@ -70,6 +70,7 @@ export async function generateSeedSpecimens(): Promise<Specimen[]> {
         location: spec.location,
         memo: spec.memo,
         authorId: seedAuthorId(index),
+        author: getAuthor(seedAuthorId(index)),
         liked: false,
         saved: false,
         likeCount: baseLikes,
