@@ -3,15 +3,19 @@
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SortBar } from "@/components/SortBar";
 import { TileGrid } from "@/components/TileGrid";
 import { useSpecimens } from "@/hooks/useSpecimens";
 import { CURRENT_USER_ID, getAuthor, getAuthorByHandle } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
+import { filterAndSortSpecimens } from "@/lib/sort";
+import type { SortMode, TextureTag } from "@/lib/types";
 
 type Tab = "posts" | "liked" | "saved" | "hidden";
+const FULL_HUE: [number, number] = [0, 360];
 
 export function AuthorPageClient() {
   const params = useParams<{ handle: string }>();
@@ -36,6 +40,55 @@ export function AuthorPageClient() {
   const isMe = author?.id === CURRENT_USER_ID;
   const [tab, setTab] = useState<Tab>("posts");
 
+  // Local filter/sort state for profile lists (posts / liked / saved)
+  const [sortModes, setSortModes] = useState<SortMode[]>(["newest"]);
+  const [selectedTextures, setSelectedTextures] = useState<TextureTag[]>([]);
+  const [hueRange, setHueRangeState] = useState<[number, number]>(FULL_HUE);
+  const [customOrder, setCustomOrder] = useState<string[] | null>(null);
+
+  const toggleSortMode = useCallback((mode: SortMode) => {
+    setSortModes((prev) => {
+      if (prev.includes(mode)) {
+        const next = prev.filter((m) => m !== mode);
+        return next.length === 0 ? ["newest"] : next;
+      }
+      return [...prev, mode];
+    });
+    setCustomOrder(null);
+  }, []);
+
+  const toggleTexture = useCallback((tag: TextureTag) => {
+    setSelectedTextures((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+    setSortModes((modes) =>
+      modes.includes("texture") ? modes : [...modes, "texture"],
+    );
+    setCustomOrder(null);
+  }, []);
+
+  const clearTextures = useCallback(() => {
+    setSelectedTextures([]);
+    setCustomOrder(null);
+  }, []);
+
+  const setHueRange = useCallback((range: [number, number]) => {
+    const lo = Math.max(0, Math.min(360, range[0]));
+    const hi = Math.max(lo, Math.min(360, range[1]));
+    setHueRangeState([lo, hi]);
+    setSortModes((modes) =>
+      modes.includes("hue") ? modes : [...modes, "hue"],
+    );
+    setCustomOrder(null);
+  }, []);
+
+  const resetSort = useCallback(() => {
+    setSortModes(["newest"]);
+    setSelectedTextures([]);
+    setHueRangeState(FULL_HUE);
+    setCustomOrder(null);
+  }, []);
+
   const posts = useMemo(
     () => (author ? byAuthor(author.id) : []),
     [author, byAuthor],
@@ -48,12 +101,23 @@ export function AuthorPageClient() {
     [prefs.blockedAuthorIds],
   );
 
-  const list =
+  const rawList =
     isMe && tab === "liked"
       ? liked
       : isMe && tab === "saved"
         ? saved
         : posts;
+
+  const list = useMemo(
+    () =>
+      filterAndSortSpecimens(rawList, sortModes, selectedTextures, {
+        hiddenPostIds: [],
+        blockedAuthorIds: [],
+        customOrder,
+        hueRange,
+      }),
+    [rawList, sortModes, selectedTextures, customOrder, hueRange],
+  );
 
   const blocked =
     author != null && prefs.blockedAuthorIds.includes(author.id);
@@ -134,7 +198,10 @@ export function AuthorPageClient() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id);
+                setCustomOrder(null);
+              }}
               className={`px-3 py-2.5 text-sm transition ${
                 tab === item.id
                   ? "border-b-2 border-[var(--md-primary)] font-medium text-[var(--md-on-surface)]"
@@ -157,6 +224,21 @@ export function AuthorPageClient() {
           >
             <EyeOff size={18} />
           </button>
+        </div>
+      )}
+
+      {!blocked && !(isMe && tab === "hidden") && (
+        <div className="mx-auto w-full max-w-6xl">
+          <SortBar
+            sortModes={sortModes}
+            onToggleMode={toggleSortMode}
+            selectedTextures={selectedTextures}
+            onToggleTexture={toggleTexture}
+            onClearTextures={clearTextures}
+            hueRange={hueRange}
+            onHueRangeChange={setHueRange}
+            onReset={resetSort}
+          />
         </div>
       )}
 
@@ -247,6 +329,8 @@ export function AuthorPageClient() {
             specimens={list}
             onToggleLiked={toggleLiked}
             onToggleSaved={toggleSaved}
+            onReorder={setCustomOrder}
+            sortable
           />
         )}
       </main>
