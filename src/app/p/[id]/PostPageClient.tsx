@@ -226,7 +226,7 @@ export function PostPageClient() {
             onClick={() => {
               if (requireAuth()) toggleLiked(specimen.id);
             }}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${
+            className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 ${
               specimen.liked ? "text-[var(--md-primary)]" : ""
             }`}
           >
@@ -234,6 +234,9 @@ export function PostPageClient() {
               size={22}
               fill={specimen.liked ? "currentColor" : "none"}
             />
+            {specimen.likeCount > 0 && (
+              <span className="font-mono text-sm">{specimen.likeCount}</span>
+            )}
           </button>
           <button
             type="button"
@@ -258,9 +261,6 @@ export function PostPageClient() {
           >
             <Share2 size={22} />
           </button>
-          <span className="ml-auto pr-3 font-mono text-xs text-[var(--md-on-surface-variant)]">
-            {specimen.likeCount}
-          </span>
         </div>
 
         <div className="space-y-4 px-4">

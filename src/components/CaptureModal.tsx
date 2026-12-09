@@ -41,7 +41,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [palette, setPalette] = useState<ColorPalette | null>(null);
-  const [texture, setTexture] = useState<TextureTag>("アスファルト");
+  const [texture, setTexture] = useState<TextureTag>("その他");
   const [location, setLocation] = useState("");
   const [memo, setMemo] = useState("");
   const [capturedDate, setCapturedDate] = useState("");
@@ -86,7 +86,7 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
       setPreview(null);
       setPalette(null);
       setSkipLevel(false);
-      setTexture("アスファルト");
+      setTexture("その他");
       setLocation("");
       setMemo("");
       setCapturedDate("");
