@@ -92,6 +92,14 @@ export type MessageKey =
   | "fileTooLarge"
   | "dailyLimitReached"
   | "saveFailed"
+  | "editProfile"
+  | "displayName"
+  | "handle"
+  | "handleInvalid"
+  | "handleTaken"
+  | "changeAvatar"
+  | "removeAvatar"
+  | "saveChanges"
   | "datePlaceholder"
   | "timePlaceholder"
   | "cancel"
@@ -194,6 +202,14 @@ const EN: Dict = {
   fileTooLarge: "Image must be 5 MB or smaller.",
   dailyLimitReached: "Daily post limit reached (20/day).",
   saveFailed: "Could not save. Please try again.",
+  editProfile: "Edit profile",
+  displayName: "Display name",
+  handle: "Handle",
+  handleInvalid: "Use 3–24 lowercase letters, numbers, or _.",
+  handleTaken: "That handle is already taken.",
+  changeAvatar: "Change photo",
+  removeAvatar: "Remove photo",
+  saveChanges: "Save",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "Cancel",
@@ -284,6 +300,14 @@ const JA: Dict = {
   fileTooLarge: "画像は5MB以下にしてください。",
   dailyLimitReached: "本日の投稿上限（20件）に達しました。",
   saveFailed: "保存できませんでした。もう一度お試しください。",
+  editProfile: "プロフィール編集",
+  displayName: "表示名",
+  handle: "ハンドル",
+  handleInvalid: "小文字英数字と _ で3〜24文字にしてください。",
+  handleTaken: "このハンドルはすでに使われています。",
+  changeAvatar: "写真を変更",
+  removeAvatar: "写真を削除",
+  saveChanges: "保存",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "キャンセル",

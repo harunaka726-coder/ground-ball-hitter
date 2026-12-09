@@ -27,6 +27,7 @@ export interface AuthApi {
   signInWithOAuth: (provider: "google" | "apple") => Promise<string | null>;
   signInWithEmail: (email: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  updateLocalProfile: (next: Author) => void;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -122,6 +123,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const updateLocalProfile = useCallback((next: Author) => {
+    setProfile(next);
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -134,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithOAuth,
       signInWithEmail,
       signOut,
+      updateLocalProfile,
     }),
     [
       user,
@@ -146,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithOAuth,
       signInWithEmail,
       signOut,
+      updateLocalProfile,
     ],
   );
 

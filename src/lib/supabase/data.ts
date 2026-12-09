@@ -243,6 +243,48 @@ export async function fetchProfileByHandle(
   return data ? profileToAuthor(data as ProfileRow, (data as ProfileRow).id) : null;
 }
 
+export async function updateProfile(
+  uid: string,
+  patch: {
+    name: string;
+    handle: string;
+    avatarColor: string;
+    /** undefined = keep current, null = remove, data URL = upload new */
+    avatarDataUrl?: string | null;
+  },
+): Promise<Author> {
+  const sb = client();
+  let avatarUrl: string | null | undefined = undefined;
+
+  if (patch.avatarDataUrl === null) {
+    avatarUrl = null;
+  } else if (patch.avatarDataUrl?.startsWith("data:")) {
+    const path = `${uid}/avatar-${Date.now()}.jpg`;
+    const blob = await (await fetch(patch.avatarDataUrl)).blob();
+    const up = await sb.storage
+      .from(BUCKET)
+      .upload(path, blob, { contentType: "image/jpeg", upsert: true });
+    if (up.error) throw up.error;
+    avatarUrl = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  const updateRow: Record<string, unknown> = {
+    name: patch.name.trim(),
+    handle: patch.handle.trim().toLowerCase(),
+    avatar_color: patch.avatarColor,
+  };
+  if (avatarUrl !== undefined) updateRow.avatar_url = avatarUrl;
+
+  const { data, error } = await sb
+    .from("profiles")
+    .update(updateRow)
+    .eq("id", uid)
+    .select(PROFILE_FIELDS)
+    .single();
+  if (error) throw error;
+  return profileToAuthor(data as unknown as ProfileRow, uid);
+}
+
 export async function createPost(
   draft: CaptureDraft,
   uid: string,

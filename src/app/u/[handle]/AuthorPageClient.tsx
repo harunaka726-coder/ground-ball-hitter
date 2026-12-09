@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeft, Eye, EyeOff, LogOut } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LogOut, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { ProfileEditModal } from "@/components/ProfileEditModal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SortBar } from "@/components/SortBar";
 import { TileGrid } from "@/components/TileGrid";
@@ -21,8 +22,9 @@ const FULL_HUE: [number, number] = [0, 360];
 export function AuthorPageClient() {
   const params = useParams<{ handle: string }>();
   const handle = params.handle;
+  const router = useRouter();
   const { t } = useI18n();
-  const { user, requireAuth, signOut } = useAuth();
+  const { user, requireAuth, signOut, updateLocalProfile } = useAuth();
   const {
     ready,
     knownAuthors,
@@ -68,6 +70,7 @@ export function AuthorPageClient() {
   const isMe = !!user && author?.id === user.id;
 
   const [tab, setTab] = useState<Tab>("posts");
+  const [editOpen, setEditOpen] = useState(false);
 
   // Local filter/sort state for profile lists (posts / liked / saved)
   const [sortModes, setSortModes] = useState<SortMode[]>(["newest"]);
@@ -211,15 +214,26 @@ export function AuthorPageClient() {
           </p>
         </div>
         {isMe ? (
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
-            aria-label={t("signOut")}
-            title={t("signOut")}
-          >
-            <LogOut size={18} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+              aria-label={t("editProfile")}
+              title={t("editProfile")}
+            >
+              <Pencil size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+              aria-label={t("signOut")}
+              title={t("signOut")}
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
         ) : (
           <button
             type="button"
@@ -395,6 +409,21 @@ export function AuthorPageClient() {
           />
         )}
       </main>
+
+      {isMe && (
+        <ProfileEditModal
+          open={editOpen}
+          author={author}
+          onClose={() => setEditOpen(false)}
+          onSaved={(updated) => {
+            updateLocalProfile(updated);
+            setFetchedAuthor(updated);
+            if (updated.handle !== handle) {
+              router.replace(`/u/${updated.handle}`);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
