@@ -22,6 +22,11 @@ export const metadata: Metadata = {
     icon: "/icon.png",
     apple: "/icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Ground-ball Hitter",
+  },
 };
 
 export const viewport: Viewport = {

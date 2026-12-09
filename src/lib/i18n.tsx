@@ -100,6 +100,9 @@ export type MessageKey =
   | "changeAvatar"
   | "removeAvatar"
   | "saveChanges"
+  | "deleteAccount"
+  | "confirmDeleteAccount"
+  | "confirmDeleteAccountBody"
   | "datePlaceholder"
   | "timePlaceholder"
   | "cancel"
@@ -210,6 +213,10 @@ const EN: Dict = {
   changeAvatar: "Change photo",
   removeAvatar: "Remove photo",
   saveChanges: "Save",
+  deleteAccount: "Delete account",
+  confirmDeleteAccount: "Delete your account?",
+  confirmDeleteAccountBody:
+    "All of your posts, comments, likes, and profile data will be permanently deleted.",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "Cancel",
@@ -308,6 +315,10 @@ const JA: Dict = {
   changeAvatar: "写真を変更",
   removeAvatar: "写真を削除",
   saveChanges: "保存",
+  deleteAccount: "アカウントを削除",
+  confirmDeleteAccount: "アカウントを削除しますか？",
+  confirmDeleteAccountBody:
+    "投稿・コメント・いいね・プロフィールなどすべてのデータが完全に削除され、元に戻せません。",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
   cancel: "キャンセル",

@@ -422,6 +422,12 @@ export function AuthorPageClient() {
               router.replace(`/u/${updated.handle}`);
             }
           }}
+          onDeleted={() => {
+            setEditOpen(false);
+            void signOut().finally(() => {
+              router.replace("/");
+            });
+          }}
         />
       )}
     </div>

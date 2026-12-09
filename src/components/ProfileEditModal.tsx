@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cropSquareAndStripExif } from "@/lib/image";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
-import { updateProfile } from "@/lib/supabase/data";
+import { deleteOwnAccount, updateProfile } from "@/lib/supabase/data";
 import type { Author } from "@/lib/types";
 import { BaseballGlyph } from "./BaseballGlyph";
 
@@ -24,6 +24,7 @@ interface ProfileEditModalProps {
   author: Author;
   onClose: () => void;
   onSaved: (updated: Author) => void;
+  onDeleted: () => void;
 }
 
 export function ProfileEditModal({
@@ -31,6 +32,7 @@ export function ProfileEditModal({
   author,
   onClose,
   onSaved,
+  onDeleted,
 }: ProfileEditModalProps) {
   const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,6 +45,8 @@ export function ProfileEditModal({
     undefined,
   );
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,6 +57,8 @@ export function ProfileEditModal({
     setAvatarDraft(undefined);
     setError(null);
     setSaving(false);
+    setDeleting(false);
+    setConfirmDelete(false);
   }, [open, author]);
 
   if (!open) return null;
@@ -107,6 +113,19 @@ export function ProfileEditModal({
         setError(t("saveFailed"));
       }
       setSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setError(null);
+    setDeleting(true);
+    try {
+      await deleteOwnAccount(author.id);
+      onDeleted();
+    } catch {
+      setError(t("saveFailed"));
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -239,7 +258,7 @@ export function ProfileEditModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || deleting}
               className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--md-primary)] px-5 py-2 text-sm font-medium text-white transition hover:brightness-105 disabled:opacity-60"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
@@ -247,6 +266,46 @@ export function ProfileEditModal({
             </button>
           </div>
         </form>
+
+        <div className="mt-5 border-t border-[var(--md-outline-variant)] pt-4">
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="text-xs text-[#d93025] hover:underline"
+            >
+              {t("deleteAccount")}
+            </button>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium text-[#d93025]">
+                {t("confirmDeleteAccount")}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                {t("confirmDeleteAccountBody")}
+              </p>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-full px-3 py-1.5 text-xs text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+                >
+                  {t("cancel")}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDeleteAccount()}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#d93025] px-3.5 py-1.5 text-xs font-medium text-white hover:brightness-105 disabled:opacity-60"
+                >
+                  {deleting && <Loader2 size={12} className="animate-spin" />}
+                  {t("deleteAccount")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

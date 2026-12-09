@@ -454,3 +454,18 @@ export async function deleteComment(commentId: string): Promise<void> {
   const { error } = await sb.from("comments").delete().eq("id", commentId);
   if (error) throw error;
 }
+
+export async function deleteOwnAccount(uid: string): Promise<void> {
+  const sb = client();
+  // Remove uploaded images in the user's storage folder first
+  const { data: files } = await sb.storage.from(BUCKET).list(uid, {
+    limit: 1000,
+  });
+  if (files && files.length > 0) {
+    await sb.storage
+      .from(BUCKET)
+      .remove(files.map((f) => `${uid}/${f.name}`));
+  }
+  const { error } = await sb.rpc("delete_own_account");
+  if (error) throw error;
+}
