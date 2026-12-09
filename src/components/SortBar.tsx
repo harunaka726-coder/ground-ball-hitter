@@ -32,15 +32,23 @@ export function SortBar({
 }: SortBarProps) {
   const { t, textureLabel } = useI18n();
   const [panel, setPanel] = useState<OpenPanel>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!panel) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setPanel(null);
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        panelRef.current?.contains(target) ||
+        triggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setPanel(null);
     };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => window.removeEventListener("pointerdown", onPointerDown, true);
   }, [panel]);
 
   const newestActive = sortModes.includes("newest");
@@ -50,69 +58,68 @@ export function SortBar({
     sortModes.includes("hue") || hueRange[0] > 0 || hueRange[1] < 360;
 
   return (
-    <div
-      ref={rootRef}
-      className="relative border-b border-[var(--md-outline-variant)] bg-white/90"
-    >
+    <div className="relative border-b border-[var(--md-outline-variant)] bg-white/90">
       <div className="flex items-center gap-1 px-3 py-2 sm:px-4">
-        <button
-          type="button"
-          onClick={() => {
-            onToggleMode("newest");
-            setPanel(null);
-          }}
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
-            newestActive
-              ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
-              : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
-          }`}
-          aria-label={t("sortNewest")}
-          title={t("sortNewest")}
-          aria-pressed={newestActive}
-        >
-          <Clock3 size={18} strokeWidth={newestActive ? 2.25 : 1.75} />
-        </button>
+        <div ref={triggerRef} className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              onToggleMode("newest");
+              setPanel(null);
+            }}
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
+              newestActive
+                ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
+                : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+            }`}
+            aria-label={t("sortNewest")}
+            title={t("sortNewest")}
+            aria-pressed={newestActive}
+          >
+            <Clock3 size={18} strokeWidth={newestActive ? 2.25 : 1.75} />
+          </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            setPanel((p) => (p === "texture" ? null : "texture"))
-          }
-          className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
-            textureActive || panel === "texture"
-              ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
-              : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
-          }`}
-          aria-label={t("sortTexture")}
-          title={t("sortTexture")}
-          aria-expanded={panel === "texture"}
-        >
-          <Layers size={18} strokeWidth={textureActive ? 2.25 : 1.75} />
-          {selectedTextures.length > 0 && (
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--md-primary)]" />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() =>
+              setPanel((p) => (p === "texture" ? null : "texture"))
+            }
+            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
+              textureActive || panel === "texture"
+                ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
+                : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+            }`}
+            aria-label={t("sortTexture")}
+            title={t("sortTexture")}
+            aria-expanded={panel === "texture"}
+          >
+            <Layers size={18} strokeWidth={textureActive ? 2.25 : 1.75} />
+            {selectedTextures.length > 0 && (
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--md-primary)]" />
+            )}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (!sortModes.includes("hue")) onToggleMode("hue");
-            setPanel((p) => (p === "hue" ? null : "hue"));
-          }}
-          className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
-            hueActive || panel === "hue"
-              ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
-              : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
-          }`}
-          aria-label={t("sortHue")}
-          title={t("sortHue")}
-          aria-expanded={panel === "hue"}
-        >
-          <Droplets size={18} strokeWidth={hueActive ? 2.25 : 1.75} />
-          {(hueRange[0] > 0 || hueRange[1] < 360) && (
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--md-primary)]" />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!sortModes.includes("hue")) onToggleMode("hue");
+              setPanel((p) => (p === "hue" ? null : "hue"));
+            }}
+            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
+              hueActive || panel === "hue"
+                ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
+                : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+            }`}
+            aria-label={t("sortHue")}
+            title={t("sortHue")}
+            aria-expanded={panel === "hue"}
+          >
+            <Droplets size={18} strokeWidth={hueActive ? 2.25 : 1.75} />
+            {(hueRange[0] > 0 || hueRange[1] < 360) && (
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--md-primary)]" />
+            )}
+          </button>
+        </div>
 
         <button
           type="button"
@@ -129,7 +136,10 @@ export function SortBar({
       </div>
 
       {panel === "texture" && (
-        <div className="absolute left-3 right-3 top-full z-30 mt-1 max-w-md rounded-2xl bg-white p-3 shadow-[var(--md-elevation-3)] ring-1 ring-[var(--md-outline-variant)] sm:left-4">
+        <div
+          ref={panelRef}
+          className="absolute left-3 right-3 top-full z-30 mt-1 max-w-md rounded-2xl bg-white p-3 shadow-[var(--md-elevation-3)] ring-1 ring-[var(--md-outline-variant)] sm:left-4"
+        >
           <div className="flex flex-wrap gap-2">
             <Chip
               label={t("textureAll")}
@@ -149,7 +159,10 @@ export function SortBar({
       )}
 
       {panel === "hue" && (
-        <div className="absolute left-3 right-3 top-full z-30 mt-1 max-w-md rounded-2xl bg-white p-4 shadow-[var(--md-elevation-3)] ring-1 ring-[var(--md-outline-variant)] sm:left-4">
+        <div
+          ref={panelRef}
+          className="absolute left-3 right-3 top-full z-30 mt-1 max-w-md rounded-2xl bg-white p-4 shadow-[var(--md-elevation-3)] ring-1 ring-[var(--md-outline-variant)] sm:left-4"
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs text-[var(--md-on-surface-variant)]">
               {t("hueRange")}

@@ -17,6 +17,7 @@ import { captureVideoFrameSquare, cropSquareAndStripExif } from "@/lib/image";
 import { MAX_UPLOAD_BYTES, OUTPUT_SQUARE_PX } from "@/lib/limits";
 import type { CaptureDraft, ColorPalette, TextureTag } from "@/lib/types";
 import { TEXTURE_TAGS } from "@/lib/types";
+import { DatePickerField } from "./DatePickerField";
 import { LevelIndicator } from "./LevelIndicator";
 
 interface CaptureModalProps {
@@ -307,26 +308,16 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <label className="block">
+              <div className="block">
                 <span className="mb-1.5 block text-xs text-[var(--md-on-surface-variant)]">
                   {t("date")} ({t("optional")})
                 </span>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={capturedDate}
-                    onChange={(e) => setCapturedDate(e.target.value)}
-                    className={`w-full rounded-2xl bg-[var(--md-surface-container)] px-3 py-3 text-sm outline-none ring-[var(--md-primary)] focus:ring-2 ${
-                      capturedDate ? "" : "date-empty"
-                    }`}
-                  />
-                  {!capturedDate && (
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-[var(--md-on-surface-variant)]/70">
-                      {t("datePlaceholder")}
-                    </span>
-                  )}
-                </div>
-              </label>
+                <DatePickerField
+                  value={capturedDate}
+                  onChange={setCapturedDate}
+                  placeholder={t("datePlaceholder")}
+                />
+              </div>
               <label className="block">
                 <span className="mb-1.5 block text-xs text-[var(--md-on-surface-variant)]">
                   {t("time")} ({t("optional")})
