@@ -92,7 +92,10 @@ export type MessageKey =
   | "fileTooLarge"
   | "dailyLimitReached"
   | "datePlaceholder"
-  | "timePlaceholder";
+  | "timePlaceholder"
+  | "cancel"
+  | "confirmDeletePost"
+  | "confirmDeleteComment";
 
 type Dict = Record<MessageKey, string>;
 
@@ -182,6 +185,9 @@ const EN: Dict = {
   dailyLimitReached: "Daily post limit reached (20/day).",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
+  cancel: "Cancel",
+  confirmDeletePost: "Delete this post?",
+  confirmDeleteComment: "Delete this comment?",
 };
 
 const JA: Dict = {
@@ -259,6 +265,9 @@ const JA: Dict = {
   dailyLimitReached: "本日の投稿上限（20件）に達しました。",
   datePlaceholder: "YYYY-MM-DD",
   timePlaceholder: "HH:MM",
+  cancel: "キャンセル",
+  confirmDeletePost: "この投稿を削除しますか？",
+  confirmDeleteComment: "このコメントを削除しますか？",
 };
 
 const ES: Dict = {

@@ -2,7 +2,8 @@
 
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -41,7 +42,10 @@ export function TileGrid({
   sortable = false,
 }: TileGridProps) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 12 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 10 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
   );
 
   if (specimens.length === 0) {
@@ -132,7 +136,6 @@ function SortableTile({
     transition,
     zIndex: isDragging ? 20 : undefined,
     opacity: isDragging ? 0.92 : 1,
-    touchAction: "none",
   };
 
   return (

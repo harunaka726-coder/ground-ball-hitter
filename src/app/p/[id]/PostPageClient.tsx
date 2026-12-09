@@ -45,6 +45,11 @@ export function PostPageClient() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [confirmState, setConfirmState] = useState<
+    | { kind: "post" }
+    | { kind: "comment"; commentId: string }
+    | null
+  >(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const specimen = getById(id);
@@ -188,9 +193,8 @@ export function PostPageClient() {
                   icon={<Trash2 size={16} />}
                   label={t("delete")}
                   onClick={() => {
-                    deleteSpecimen(specimen.id);
                     setMenuOpen(false);
-                    router.push("/");
+                    setConfirmState({ kind: "post" });
                   }}
                 />
               )}
@@ -335,7 +339,9 @@ export function PostPageClient() {
                     {ownComment && (
                       <button
                         type="button"
-                        onClick={() => deleteComment(specimen.id, c.id)}
+                        onClick={() =>
+                          setConfirmState({ kind: "comment", commentId: c.id })
+                        }
                         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
                         aria-label={t("delete")}
                         title={t("delete")}
@@ -368,6 +374,52 @@ export function PostPageClient() {
           </section>
         </div>
       </main>
+
+      {confirmState && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setConfirmState(null)}
+          role="presentation"
+        >
+          <div
+            className="w-full max-w-xs rounded-[28px] bg-white p-6 shadow-[var(--md-elevation-3)]"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <p className="text-base font-medium text-[var(--md-on-surface)]">
+              {confirmState.kind === "post"
+                ? t("confirmDeletePost")
+                : t("confirmDeleteComment")}
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmState(null)}
+                className="rounded-full px-4 py-2 text-sm text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmState.kind === "post") {
+                    deleteSpecimen(specimen.id);
+                    setConfirmState(null);
+                    router.push("/");
+                  } else {
+                    deleteComment(specimen.id, confirmState.commentId);
+                    setConfirmState(null);
+                  }
+                }}
+                className="rounded-full bg-[#d93025] px-4 py-2 text-sm text-white hover:brightness-105"
+              >
+                {t("delete")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#202124] px-4 py-2 text-xs text-white shadow-lg">
