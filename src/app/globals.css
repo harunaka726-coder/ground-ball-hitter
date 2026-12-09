@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
 :root {
+  /* Material 3 Expressive — light / white base */
+  --md-primary: #1a73e8;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #d3e3fd;
+  --md-on-primary-container: #041e49;
+  --md-secondary-container: #e8eaed;
+  --md-on-secondary-container: #202124;
+  --md-surface: #ffffff;
+  --md-surface-container: #f1f3f4;
+  --md-surface-container-high: #e8eaed;
+  --md-on-surface: #202124;
+  --md-on-surface-variant: #5f6368;
+  --md-outline-variant: #dadce0;
+  --md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / 0.08),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  --md-elevation-4: 0 6px 10px 4px rgb(0 0 0 / 0.08),
+    0 2px 3px rgb(0 0 0 / 0.12);
+
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #202124;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-roboto);
+  --font-mono: var(--font-roboto-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font-family: var(--font-roboto), "Roboto", system-ui, sans-serif;
+}
+
+/* Hue range — Material thumb */
+.hue-range {
+  height: 100%;
+}
+
+.hue-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #202124;
+  box-shadow: var(--md-elevation-3);
+  cursor: pointer;
+  margin-top: 0;
+}
+
+.hue-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #202124;
+  box-shadow: var(--md-elevation-3);
+  cursor: pointer;
+}
+
+.hue-range::-webkit-slider-runnable-track {
+  height: 12px;
+  background: transparent;
+}
+
+.hue-range::-moz-range-track {
+  height: 12px;
+  background: transparent;
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.specimen-sheet {
+  animation: sheet-up 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
