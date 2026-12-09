@@ -188,7 +188,11 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
         err && typeof err === "object" && "message" in err
           ? String((err as { message: unknown }).message)
           : "";
-      setSaveError(detail ? `${t("saveFailed")} (${detail})` : t("saveFailed"));
+      if (detail.includes("DAILY_POST_LIMIT_REACHED")) {
+        setSaveError(t("dailyLimitReached"));
+      } else {
+        setSaveError(detail ? `${t("saveFailed")} (${detail})` : t("saveFailed"));
+      }
       setStep("meta");
     }
   };
