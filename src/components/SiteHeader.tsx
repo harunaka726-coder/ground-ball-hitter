@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, CircleHelp } from "lucide-react";
+import { ArrowLeft, CircleHelp, LogIn } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { CURRENT_USER_ID, getAuthor } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
@@ -15,6 +16,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ showBack = false, children }: SiteHeaderProps) {
   const { t } = useI18n();
+  const { user, openAuth } = useAuth();
   const me = getAuthor(CURRENT_USER_ID);
 
   return (
@@ -52,7 +54,19 @@ export function SiteHeader({ showBack = false, children }: SiteHeaderProps) {
             <CircleHelp size={18} />
           </Link>
           <LanguageMenu />
-          <Avatar author={me} size="md" />
+          {user ? (
+            <Avatar author={me} size="md" />
+          ) : (
+            <button
+              type="button"
+              onClick={openAuth}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--md-primary)] transition hover:bg-[var(--md-surface-container)]"
+              aria-label={t("signIn")}
+              title={t("signIn")}
+            >
+              <LogIn size={19} />
+            </button>
+          )}
         </div>
       </div>
       {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SortBar } from "@/components/SortBar";
 import { TileGrid } from "@/components/TileGrid";
+import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
 import { CURRENT_USER_ID, getAuthor, getAuthorByHandle } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
@@ -22,6 +23,7 @@ export function AuthorPageClient() {
   const handle = params.handle;
   const author = getAuthorByHandle(handle);
   const { t } = useI18n();
+  const { user, requireAuth, signOut } = useAuth();
   const {
     ready,
     byAuthor,
@@ -165,12 +167,24 @@ export function AuthorPageClient() {
             {posts.length}
           </p>
         </div>
-        {!isMe && (
+        {isMe && user ? (
           <button
             type="button"
-            onClick={() =>
-              blocked ? unblockAuthor(author.id) : toggleFollow(author.id)
-            }
+            onClick={() => void signOut()}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+            aria-label={t("signOut")}
+            title={t("signOut")}
+          >
+            <LogOut size={18} />
+          </button>
+        ) : !isMe ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (!requireAuth()) return;
+              if (blocked) unblockAuthor(author.id);
+              else toggleFollow(author.id);
+            }}
             className={`shrink-0 rounded-full px-4 py-2 text-sm ${
               blocked || following
                 ? "bg-[var(--md-surface-container)] text-[var(--md-on-surface)]"
@@ -183,7 +197,7 @@ export function AuthorPageClient() {
                 ? t("unfollow")
                 : t("follow")}
           </button>
-        )}
+        ) : null}
       </div>
 
       {isMe && (

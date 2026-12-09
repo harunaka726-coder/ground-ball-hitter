@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
+import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
 import { CURRENT_USER_ID, getAuthor } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
@@ -29,6 +30,7 @@ export function PostPageClient() {
   const id = params.id;
   const router = useRouter();
   const { t, locale, textureLabel } = useI18n();
+  const { requireAuth } = useAuth();
   const {
     ready,
     getById,
@@ -120,6 +122,7 @@ export function PostPageClient() {
   };
 
   const submitComment = () => {
+    if (!requireAuth()) return;
     addComment(specimen.id, commentText);
     setCommentText("");
   };
@@ -217,7 +220,9 @@ export function PostPageClient() {
           <button
             type="button"
             aria-label={specimen.liked ? t("unlike") : t("like")}
-            onClick={() => toggleLiked(specimen.id)}
+            onClick={() => {
+              if (requireAuth()) toggleLiked(specimen.id);
+            }}
             className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${
               specimen.liked ? "text-[var(--md-primary)]" : ""
             }`}
@@ -230,7 +235,9 @@ export function PostPageClient() {
           <button
             type="button"
             aria-label={specimen.saved ? t("unsave") : t("save")}
-            onClick={() => toggleSaved(specimen.id)}
+            onClick={() => {
+              if (requireAuth()) toggleSaved(specimen.id);
+            }}
             className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${
               specimen.saved ? "text-[var(--md-primary)]" : ""
             }`}

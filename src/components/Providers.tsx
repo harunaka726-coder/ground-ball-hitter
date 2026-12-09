@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { AuthModal } from "@/components/AuthModal";
+import { AuthProvider } from "@/hooks/useAuth";
 import { SpecimensProvider } from "@/hooks/useSpecimens";
 import { I18nProvider } from "@/lib/i18n";
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
-    // Clean up any leftover Service Worker from other localhost:3000 apps
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .getRegistrations()
@@ -17,7 +18,12 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <I18nProvider>
-      <SpecimensProvider>{children}</SpecimensProvider>
+      <AuthProvider>
+        <SpecimensProvider>
+          {children}
+          <AuthModal />
+        </SpecimensProvider>
+      </AuthProvider>
     </I18nProvider>
   );
 }

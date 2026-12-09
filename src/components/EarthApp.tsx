@@ -2,6 +2,7 @@
 
 import { Camera } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
 import { useI18n } from "@/lib/i18n";
 import { CaptureModal } from "./CaptureModal";
@@ -28,6 +29,7 @@ export function EarthApp() {
     resetView,
   } = useSpecimens();
   const { t } = useI18n();
+  const { requireAuth } = useAuth();
   const [captureOpen, setCaptureOpen] = useState(false);
 
   return (
@@ -55,8 +57,12 @@ export function EarthApp() {
         ) : (
           <TileGrid
             specimens={visible}
-            onToggleLiked={toggleLiked}
-            onToggleSaved={toggleSaved}
+            onToggleLiked={(id) => {
+              if (requireAuth()) toggleLiked(id);
+            }}
+            onToggleSaved={(id) => {
+              if (requireAuth()) toggleSaved(id);
+            }}
             onReorder={reorderVisible}
             sortable
           />
@@ -66,7 +72,9 @@ export function EarthApp() {
       <div className="pointer-events-none fixed inset-x-0 bottom-[114px] z-30 flex justify-center">
         <button
           type="button"
-          onClick={() => setCaptureOpen(true)}
+          onClick={() => {
+            if (requireAuth()) setCaptureOpen(true);
+          }}
           className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] shadow-[var(--md-elevation-3)] transition hover:shadow-[var(--md-elevation-4)] active:scale-[0.98]"
           aria-label={t("post")}
           title={t("post")}

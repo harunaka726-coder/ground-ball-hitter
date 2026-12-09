@@ -95,7 +95,16 @@ export type MessageKey =
   | "timePlaceholder"
   | "cancel"
   | "confirmDeletePost"
-  | "confirmDeleteComment";
+  | "confirmDeleteComment"
+  | "signIn"
+  | "signOut"
+  | "continueGoogle"
+  | "continueApple"
+  | "continueEmail"
+  | "emailPlaceholder"
+  | "emailSent"
+  | "agreePrefix"
+  | "agreeSuffix";
 
 type Dict = Record<MessageKey, string>;
 
@@ -188,6 +197,15 @@ const EN: Dict = {
   cancel: "Cancel",
   confirmDeletePost: "Delete this post?",
   confirmDeleteComment: "Delete this comment?",
+  signIn: "Sign in",
+  signOut: "Sign out",
+  continueGoogle: "Continue with Google",
+  continueApple: "Continue with Apple",
+  continueEmail: "Continue with Email",
+  emailPlaceholder: "name@example.com",
+  emailSent: "Check your email for a sign-in link.",
+  agreePrefix: "By continuing, you agree to the",
+  agreeSuffix: ".",
 };
 
 const JA: Dict = {
@@ -268,6 +286,15 @@ const JA: Dict = {
   cancel: "キャンセル",
   confirmDeletePost: "この投稿を削除しますか？",
   confirmDeleteComment: "このコメントを削除しますか？",
+  signIn: "ログイン",
+  signOut: "ログアウト",
+  continueGoogle: "Google で続ける",
+  continueApple: "Apple で続ける",
+  continueEmail: "メールアドレスで続ける",
+  emailPlaceholder: "name@example.com",
+  emailSent: "ログインリンクをメールで送信しました。",
+  agreePrefix: "続行すると、",
+  agreeSuffix: "に同意したものとみなされます。",
 };
 
 const ES: Dict = {
