@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 import { useSpecimens } from "@/hooks/useSpecimens";
 import { useI18n } from "@/lib/i18n";
@@ -209,7 +210,7 @@ export function PostPageClient() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-lg flex-1 pb-10">
+      <main className="mx-auto w-full max-w-lg flex-1 pb-36">
         <div className="aspect-square bg-[var(--md-surface-container)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -432,10 +433,12 @@ export function PostPageClient() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#202124] px-4 py-2 text-xs text-white shadow-lg">
+        <div className="fixed bottom-28 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#202124] px-4 py-2 text-xs text-white shadow-lg">
           {toast}
         </div>
       )}
+
+      <SiteFooter showAd />
     </div>
   );
 }

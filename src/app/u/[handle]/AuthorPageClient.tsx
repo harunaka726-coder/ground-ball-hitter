@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ProfileEditModal } from "@/components/ProfileEditModal";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SortBar } from "@/components/SortBar";
 import { TileGrid } from "@/components/TileGrid";
@@ -313,7 +314,7 @@ export function AuthorPageClient() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 pb-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 pb-36">
         {isMe && tab === "hidden" ? (
           <div className="mx-auto max-w-2xl space-y-8 px-4 py-6">
             <section>
@@ -409,6 +410,8 @@ export function AuthorPageClient() {
           />
         )}
       </main>
+
+      <SiteFooter showAd />
 
       {isMe && (
         <ProfileEditModal
