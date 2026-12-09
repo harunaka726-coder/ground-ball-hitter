@@ -7,6 +7,7 @@ import { cropSquareAndStripExif } from "@/lib/image";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
 import { updateProfile } from "@/lib/supabase/data";
 import type { Author } from "@/lib/types";
+import { BaseballGlyph } from "./BaseballGlyph";
 
 const AVATAR_COLORS = [
   "#2F3E2E",
@@ -152,15 +153,10 @@ export function ProfileEditModal({
                 />
               ) : (
                 <span
-                  className="flex h-full w-full items-center justify-center p-2.5"
+                  className="flex h-full w-full items-center justify-center"
                   style={{ backgroundColor: avatarColor }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/icon.png"
-                    alt=""
-                    className="h-full w-full object-contain"
-                  />
+                  <BaseballGlyph color={avatarColor} />
                 </span>
               )}
               <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white opacity-0 transition group-hover:opacity-100">

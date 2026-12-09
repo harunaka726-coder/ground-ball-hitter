@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Author } from "@/lib/types";
+import { BaseballGlyph } from "./BaseballGlyph";
 
 interface AvatarProps {
   author: Author;
@@ -32,16 +33,11 @@ export function Avatar({
     />
   ) : (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full p-1 ${SIZE[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE[size]} ${className}`}
       style={{ backgroundColor: author.avatarColor }}
       title={`@${author.handle}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/icon.png"
-        alt=""
-        className="h-full w-full object-contain"
-      />
+      <BaseballGlyph color={author.avatarColor} />
     </span>
   );
 
