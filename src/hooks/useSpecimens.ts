@@ -12,6 +12,7 @@ import {
 } from "react";
 import { CURRENT_USER_ID } from "@/lib/authors";
 import { extractPaletteFromDataUrl } from "@/lib/colors";
+import { DAILY_POST_LIMIT } from "@/lib/limits";
 import { generateSeedSpecimens, SEED_VERSION } from "@/lib/seed";
 import { filterAndSortSpecimens, sortSpecimens } from "@/lib/sort";
 import type {
@@ -33,6 +34,8 @@ const DEFAULT_PREFS: UserPrefs = {
   hiddenPostIds: [],
   customOrder: null,
 };
+
+const FULL_HUE_RANGE: [number, number] = [0, 360];
 
 function createId(prefix = "sp") {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -72,6 +75,15 @@ function normalizeSpecimen(s: Specimen): Specimen {
   };
 }
 
+function isSameLocalDay(iso: string, ref: Date): boolean {
+  const d = new Date(iso);
+  return (
+    d.getFullYear() === ref.getFullYear() &&
+    d.getMonth() === ref.getMonth() &&
+    d.getDate() === ref.getDate()
+  );
+}
+
 export interface SpecimensApi {
   ready: boolean;
   specimens: Specimen[];
@@ -81,17 +93,23 @@ export interface SpecimensApi {
   selectedTextures: TextureTag[];
   toggleTexture: (tag: TextureTag) => void;
   clearTextures: () => void;
+  hueRange: [number, number];
+  setHueRange: (range: [number, number]) => void;
   prefs: UserPrefs;
+  todayPostCount: number;
+  canPostToday: boolean;
   addFromCapture: (draft: CaptureDraft) => Promise<Specimen>;
   toggleLiked: (id: string) => void;
   toggleSaved: (id: string) => void;
   deleteSpecimen: (id: string) => void;
   hidePost: (id: string) => void;
+  unhidePost: (id: string) => void;
   blockAuthor: (authorId: string) => void;
   unblockAuthor: (authorId: string) => void;
   toggleFollow: (authorId: string) => void;
   isFollowing: (authorId: string) => boolean;
   addComment: (postId: string, text: string) => void;
+  deleteComment: (postId: string, commentId: string) => void;
   reorderVisible: (orderedIds: string[]) => void;
   resetView: () => void;
   resetToSeeds: () => Promise<void>;
@@ -99,6 +117,7 @@ export interface SpecimensApi {
   byAuthor: (authorId: string) => Specimen[];
   likedByMe: () => Specimen[];
   savedByMe: () => Specimen[];
+  hiddenSpecimens: () => Specimen[];
 }
 
 const SpecimensContext = createContext<SpecimensApi | null>(null);
@@ -108,6 +127,9 @@ function useSpecimensState(): SpecimensApi {
   const [ready, setReady] = useState(false);
   const [sortModes, setSortModes] = useState<SortMode[]>(["newest"]);
   const [selectedTextures, setSelectedTextures] = useState<TextureTag[]>([]);
+  const [hueRange, setHueRangeState] = useState<[number, number]>(
+    FULL_HUE_RANGE,
+  );
   const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
 
   useEffect(() => {
@@ -163,9 +185,23 @@ function useSpecimensState(): SpecimensApi {
         hiddenPostIds: prefs.hiddenPostIds,
         blockedAuthorIds: prefs.blockedAuthorIds,
         customOrder: prefs.customOrder,
+        hueRange,
       }),
-    [specimens, sortModes, selectedTextures, prefs],
+    [specimens, sortModes, selectedTextures, prefs, hueRange],
   );
+
+  const todayPostCount = useMemo(() => {
+    if (!ready) return 0;
+    const now = new Date();
+    return specimens.filter(
+      (s) =>
+        s.authorId === CURRENT_USER_ID &&
+        !s.isSeed &&
+        isSameLocalDay(s.collectedAt, now),
+    ).length;
+  }, [ready, specimens]);
+
+  const canPostToday = todayPostCount < DAILY_POST_LIMIT;
 
   const toggleSortMode = useCallback((mode: SortMode) => {
     setSortModes((prev) => {
@@ -194,10 +230,19 @@ function useSpecimensState(): SpecimensApi {
     setPrefs((p) => ({ ...p, customOrder: null }));
   }, []);
 
+  const setHueRange = useCallback((range: [number, number]) => {
+    const lo = Math.max(0, Math.min(360, range[0]));
+    const hi = Math.max(lo, Math.min(360, range[1]));
+    setHueRangeState([lo, hi]);
+    setSortModes((modes) =>
+      modes.includes("hue") ? modes : [...modes, "hue"],
+    );
+    setPrefs((p) => ({ ...p, customOrder: null }));
+  }, []);
+
   const addFromCapture = useCallback(async (draft: CaptureDraft) => {
     const palette =
-      draft.palette ??
-      (await extractPaletteFromDataUrl(draft.imageDataUrl));
+      draft.palette ?? (await extractPaletteFromDataUrl(draft.imageDataUrl));
 
     const next: Specimen = {
       id: createId(),
@@ -249,6 +294,13 @@ function useSpecimensState(): SpecimensApi {
       hiddenPostIds: p.hiddenPostIds.includes(id)
         ? p.hiddenPostIds
         : [...p.hiddenPostIds, id],
+    }));
+  }, []);
+
+  const unhidePost = useCallback((id: string) => {
+    setPrefs((p) => ({
+      ...p,
+      hiddenPostIds: p.hiddenPostIds.filter((x) => x !== id),
     }));
   }, []);
 
@@ -304,6 +356,19 @@ function useSpecimensState(): SpecimensApi {
     );
   }, []);
 
+  const deleteComment = useCallback((postId: string, commentId: string) => {
+    setSpecimens((prev) =>
+      prev.map((s) =>
+        s.id === postId
+          ? {
+              ...s,
+              comments: (s.comments ?? []).filter((c) => c.id !== commentId),
+            }
+          : s,
+      ),
+    );
+  }, []);
+
   const reorderVisible = useCallback((orderedIds: string[]) => {
     setPrefs((p) => ({ ...p, customOrder: orderedIds }));
   }, []);
@@ -311,6 +376,7 @@ function useSpecimensState(): SpecimensApi {
   const resetView = useCallback(() => {
     setSortModes(["newest"]);
     setSelectedTextures([]);
+    setHueRangeState(FULL_HUE_RANGE);
     setPrefs((p) => ({ ...p, customOrder: null }));
   }, []);
 
@@ -363,6 +429,12 @@ function useSpecimensState(): SpecimensApi {
     [specimens, prefs],
   );
 
+  const hiddenSpecimens = useCallback(
+    () =>
+      specimens.filter((s) => prefs.hiddenPostIds.includes(s.id)),
+    [specimens, prefs.hiddenPostIds],
+  );
+
   return {
     ready,
     specimens,
@@ -372,17 +444,23 @@ function useSpecimensState(): SpecimensApi {
     selectedTextures,
     toggleTexture,
     clearTextures,
+    hueRange,
+    setHueRange,
     prefs,
+    todayPostCount,
+    canPostToday,
     addFromCapture,
     toggleLiked,
     toggleSaved,
     deleteSpecimen,
     hidePost,
+    unhidePost,
     blockAuthor,
     unblockAuthor,
     toggleFollow,
     isFollowing,
     addComment,
+    deleteComment,
     reorderVisible,
     resetView,
     resetToSeeds,
@@ -390,6 +468,7 @@ function useSpecimensState(): SpecimensApi {
     byAuthor,
     likedByMe,
     savedByMe,
+    hiddenSpecimens,
   };
 }
 

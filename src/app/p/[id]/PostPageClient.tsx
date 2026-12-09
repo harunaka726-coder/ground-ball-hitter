@@ -38,6 +38,7 @@ export function PostPageClient() {
     hidePost,
     blockAuthor,
     addComment,
+    deleteComment,
   } = useSpecimens();
 
   const [copied, setCopied] = useState<string | null>(null);
@@ -321,8 +322,9 @@ export function PostPageClient() {
             <ul className="mt-3 space-y-3">
               {(specimen.comments ?? []).map((c) => {
                 const ca = getAuthor(c.authorId);
+                const ownComment = c.authorId === CURRENT_USER_ID;
                 return (
-                  <li key={c.id} className="flex gap-2 text-sm">
+                  <li key={c.id} className="flex items-start gap-2 text-sm">
                     <Avatar author={ca} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-[var(--md-on-surface-variant)]">
@@ -330,6 +332,17 @@ export function PostPageClient() {
                       </p>
                       <p className="mt-0.5 whitespace-pre-wrap">{c.text}</p>
                     </div>
+                    {ownComment && (
+                      <button
+                        type="button"
+                        onClick={() => deleteComment(specimen.id, c.id)}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+                        aria-label={t("delete")}
+                        title={t("delete")}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </li>
                 );
               })}

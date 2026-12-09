@@ -19,6 +19,8 @@ export function EarthApp() {
     selectedTextures,
     toggleTexture,
     clearTextures,
+    hueRange,
+    setHueRange,
     addFromCapture,
     toggleLiked,
     toggleSaved,
@@ -38,6 +40,8 @@ export function EarthApp() {
             selectedTextures={selectedTextures}
             onToggleTexture={toggleTexture}
             onClearTextures={clearTextures}
+            hueRange={hueRange}
+            onHueRangeChange={setHueRange}
             onReset={resetView}
           />
         </div>

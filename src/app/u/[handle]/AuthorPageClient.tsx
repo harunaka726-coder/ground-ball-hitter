@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -8,10 +8,10 @@ import { Avatar } from "@/components/Avatar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TileGrid } from "@/components/TileGrid";
 import { useSpecimens } from "@/hooks/useSpecimens";
-import { CURRENT_USER_ID, getAuthorByHandle } from "@/lib/authors";
+import { CURRENT_USER_ID, getAuthor, getAuthorByHandle } from "@/lib/authors";
 import { useI18n } from "@/lib/i18n";
 
-type Tab = "posts" | "liked" | "saved";
+type Tab = "posts" | "liked" | "saved" | "hidden";
 
 export function AuthorPageClient() {
   const params = useParams<{ handle: string }>();
@@ -23,11 +23,13 @@ export function AuthorPageClient() {
     byAuthor,
     likedByMe,
     savedByMe,
+    hiddenSpecimens,
     toggleLiked,
     toggleSaved,
     isFollowing,
     toggleFollow,
     prefs,
+    unhidePost,
     unblockAuthor,
   } = useSpecimens();
 
@@ -40,6 +42,11 @@ export function AuthorPageClient() {
   );
   const liked = useMemo(() => likedByMe(), [likedByMe]);
   const saved = useMemo(() => savedByMe(), [savedByMe]);
+  const hiddenList = useMemo(() => hiddenSpecimens(), [hiddenSpecimens]);
+  const blockedList = useMemo(
+    () => prefs.blockedAuthorIds.map((id) => getAuthor(id)),
+    [prefs.blockedAuthorIds],
+  );
 
   const list =
     isMe && tab === "liked"
@@ -116,7 +123,7 @@ export function AuthorPageClient() {
       </div>
 
       {isMe && (
-        <div className="mx-auto flex w-full max-w-6xl gap-1 border-b border-[var(--md-outline-variant)] px-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-1 border-b border-[var(--md-outline-variant)] px-3">
           {(
             [
               { id: "posts", label: t("posts") },
@@ -137,6 +144,19 @@ export function AuthorPageClient() {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setTab("hidden")}
+            className={`ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
+              tab === "hidden"
+                ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]"
+                : "text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]"
+            }`}
+            aria-label={t("hiddenPosts")}
+            title={t("hiddenPosts")}
+          >
+            <EyeOff size={18} />
+          </button>
         </div>
       )}
 
@@ -144,6 +164,79 @@ export function AuthorPageClient() {
         {!ready ? (
           <div className="flex justify-center py-24">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--md-primary)] border-t-transparent" />
+          </div>
+        ) : isMe && tab === "hidden" ? (
+          <div className="mx-auto max-w-2xl space-y-8 px-4 py-6">
+            <section>
+              <h2 className="text-sm font-medium text-[var(--md-on-surface-variant)]">
+                {t("hiddenPosts")} ({hiddenList.length})
+              </h2>
+              {hiddenList.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--md-on-surface-variant)]">
+                  —
+                </p>
+              ) : (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {hiddenList.map((sp) => (
+                    <div
+                      key={sp.id}
+                      className="relative aspect-square overflow-hidden rounded-xl bg-[var(--md-surface-container)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={sp.imageDataUrl}
+                        alt=""
+                        className="h-full w-full object-cover opacity-70"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => unhidePost(sp.id)}
+                        className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[var(--md-on-surface)] shadow"
+                        aria-label={t("unhide")}
+                        title={t("unhide")}
+                      >
+                        <Eye size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h2 className="text-sm font-medium text-[var(--md-on-surface-variant)]">
+                {t("blockedAccounts")} ({blockedList.length})
+              </h2>
+              {blockedList.length === 0 ? (
+                <p className="mt-3 text-sm text-[var(--md-on-surface-variant)]">
+                  —
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {blockedList.map((a) => (
+                    <li
+                      key={a.id}
+                      className="flex items-center gap-3 rounded-2xl bg-[var(--md-surface-container)] px-3 py-2"
+                    >
+                      <Avatar author={a} size="sm" link={false} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{a.name}</p>
+                        <p className="truncate text-xs text-[var(--md-on-surface-variant)]">
+                          @{a.handle}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => unblockAuthor(a.id)}
+                        className="rounded-full bg-white px-3 py-1.5 text-xs text-[var(--md-on-surface)]"
+                      >
+                        {t("unblockUser")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
         ) : blocked ? (
           <div className="px-6 py-16 text-center text-sm text-[var(--md-on-surface-variant)]">

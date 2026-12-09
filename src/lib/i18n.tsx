@@ -84,7 +84,15 @@ export type MessageKey =
   | "send"
   | "reported"
   | "blocked"
-  | "hidden";
+  | "hidden"
+  | "unhide"
+  | "hiddenPosts"
+  | "blockedAccounts"
+  | "hueRange"
+  | "fileTooLarge"
+  | "dailyLimitReached"
+  | "datePlaceholder"
+  | "timePlaceholder";
 
 type Dict = Record<MessageKey, string>;
 
@@ -166,6 +174,14 @@ const EN: Dict = {
   reported: "Reported",
   blocked: "Blocked",
   hidden: "Hidden",
+  unhide: "Unhide",
+  hiddenPosts: "Hidden posts",
+  blockedAccounts: "Blocked accounts",
+  hueRange: "Hue range",
+  fileTooLarge: "Image must be 5 MB or smaller.",
+  dailyLimitReached: "Daily post limit reached (20/day).",
+  datePlaceholder: "YYYY-MM-DD",
+  timePlaceholder: "HH:MM",
 };
 
 const JA: Dict = {
@@ -235,6 +251,14 @@ const JA: Dict = {
   reported: "通報しました",
   blocked: "ブロックしました",
   hidden: "非表示にしました",
+  unhide: "非表示解除",
+  hiddenPosts: "非表示の投稿",
+  blockedAccounts: "ブロック中",
+  hueRange: "色相範囲",
+  fileTooLarge: "画像は5MB以下にしてください。",
+  dailyLimitReached: "本日の投稿上限（20件）に達しました。",
+  datePlaceholder: "YYYY-MM-DD",
+  timePlaceholder: "HH:MM",
 };
 
 const ES: Dict = {
@@ -361,6 +385,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const locale = useMemo(() => resolveLocale(pref), [pref]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const t = useCallback(
     (key: MessageKey) => TABLES[locale][key] ?? EN[key] ?? key,

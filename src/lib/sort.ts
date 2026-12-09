@@ -9,6 +9,7 @@ export function filterAndSortSpecimens(
     hiddenPostIds: string[];
     blockedAuthorIds: string[];
     customOrder: string[] | null;
+    hueRange?: [number, number];
   },
 ): Specimen[] {
   const hidden = new Set(opts.hiddenPostIds);
@@ -19,16 +20,29 @@ export function filterAndSortSpecimens(
     (s) => !hidden.has(s.id) && !blocked.has(s.authorId),
   );
 
-  if (modeSet.has("texture") && textures.length > 0) {
+  if (textures.length > 0) {
     const allow = new Set(textures);
     list = list.filter((s) => allow.has(s.texture));
+  }
+
+  if (opts.hueRange) {
+    const [minH, maxH] = opts.hueRange;
+    if (minH > 0 || maxH < 360) {
+      list = list.filter(
+        (s) => s.palette.hue >= minH && s.palette.hue <= maxH,
+      );
+    }
   }
 
   if (opts.customOrder && opts.customOrder.length > 0) {
     const rank = new Map(opts.customOrder.map((id, i) => [id, i]));
     return [...list].sort((a, b) => {
-      const ai = rank.has(a.id) ? (rank.get(a.id) as number) : Number.MAX_SAFE_INTEGER;
-      const bi = rank.has(b.id) ? (rank.get(b.id) as number) : Number.MAX_SAFE_INTEGER;
+      const ai = rank.has(a.id)
+        ? (rank.get(a.id) as number)
+        : Number.MAX_SAFE_INTEGER;
+      const bi = rank.has(b.id)
+        ? (rank.get(b.id) as number)
+        : Number.MAX_SAFE_INTEGER;
       if (ai !== bi) return ai - bi;
       return (
         new Date(b.collectedAt).getTime() - new Date(a.collectedAt).getTime()
@@ -51,7 +65,8 @@ export function filterAndSortSpecimens(
 
   const wantHue = modeSet.has("hue");
   const wantNewest = modeSet.has("newest") || modes.length === 0;
-  const wantTextureSort = modeSet.has("texture") && !wantHue && !modeSet.has("newest");
+  const wantTextureSort =
+    modeSet.has("texture") && !wantHue && !modeSet.has("newest");
 
   return [...list].sort((a, b) => {
     if (wantHue && wantNewest) {
@@ -64,7 +79,6 @@ export function filterAndSortSpecimens(
   });
 }
 
-/** @deprecated thin wrapper for author/liked lists */
 export function sortSpecimens(
   specimens: Specimen[],
   mode: SortMode,
