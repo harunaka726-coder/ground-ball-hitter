@@ -184,7 +184,11 @@ export function CaptureModal({ open, onClose, onCapture }: CaptureModalProps) {
       router.push(`/p/${created.id}`);
     } catch (err) {
       console.error("Failed to save post", err);
-      setSaveError(t("saveFailed"));
+      const detail =
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message: unknown }).message)
+          : "";
+      setSaveError(detail ? `${t("saveFailed")} (${detail})` : t("saveFailed"));
       setStep("meta");
     }
   };

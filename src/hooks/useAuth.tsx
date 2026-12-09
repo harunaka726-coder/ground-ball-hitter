@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { fetchProfileById } from "@/lib/supabase/data";
+import { ensureProfile } from "@/lib/supabase/data";
 import type { Author } from "@/lib/types";
 
 export interface AuthApi {
@@ -36,7 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Author | null>(null);
   const [loading, setLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
-  const uid = user?.id ?? null;
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -67,22 +66,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!uid) {
+    if (!user) {
       setProfile(null);
       return;
     }
     let active = true;
-    fetchProfileById(uid)
+    ensureProfile(user)
       .then((p) => {
         if (active) setProfile(p);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error("Failed to load profile", err);
         if (active) setProfile(null);
       });
     return () => {
       active = false;
     };
-  }, [uid]);
+  }, [user]);
 
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);

@@ -9,7 +9,7 @@ import type {
 
 const BUCKET = "ground-images";
 const PROFILE_FIELDS = "id,handle,name,avatar_color,avatar_url";
-const POST_SELECT = [
+const POST_FIELDS_BASE = [
   "id",
   "author_id",
   "image_url",
@@ -21,11 +21,12 @@ const POST_SELECT = [
   "collected_at",
   "location",
   "memo",
-  `profiles(${PROFILE_FIELDS})`,
+  `profiles!author_id(${PROFILE_FIELDS})`,
   "likes(user_id)",
-  "saves(user_id)",
-  `comments(id,author_id,text,created_at,profiles(${PROFILE_FIELDS}))`,
-].join(",");
+  `comments(id,author_id,text,created_at,profiles!author_id(${PROFILE_FIELDS}))`,
+];
+const POST_SELECT_PUBLIC = POST_FIELDS_BASE.join(",");
+const POST_SELECT_AUTH = [...POST_FIELDS_BASE, "saves(user_id)"].join(",");
 
 interface ProfileRow {
   id: string;
@@ -129,9 +130,9 @@ function rowToSpecimen(row: PostRow, uid: string | null): Specimen {
     memo: row.memo ?? undefined,
     authorId: row.author_id,
     author: profileToAuthor(row.profiles, row.author_id),
-    liked: uid ? row.likes.some((l) => l.user_id === uid) : false,
-    saved: uid ? row.saves.some((s) => s.user_id === uid) : false,
-    likeCount: row.likes.length,
+    liked: uid ? (row.likes ?? []).some((l) => l.user_id === uid) : false,
+    saved: uid ? (row.saves ?? []).some((s) => s.user_id === uid) : false,
+    likeCount: (row.likes ?? []).length,
     comments: (row.comments ?? [])
       .map(toComment)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -147,7 +148,7 @@ export async function fetchFeed(
 
   const { data, error } = await sb
     .from("posts")
-    .select(POST_SELECT)
+    .select(uid ? POST_SELECT_AUTH : POST_SELECT_PUBLIC)
     .order("collected_at", { ascending: false })
     .limit(500);
   if (error) throw error;
@@ -188,6 +189,44 @@ export async function fetchProfileById(id: string): Promise<Author | null> {
     .maybeSingle();
   if (error) throw error;
   return data ? profileToAuthor(data as ProfileRow, id) : null;
+}
+
+export async function ensureProfile(user: {
+  id: string;
+  email?: string | null;
+  user_metadata?: Record<string, unknown>;
+}): Promise<Author | null> {
+  const existing = await fetchProfileById(user.id);
+  if (existing) return existing;
+
+  const sb = getSupabaseBrowserClient();
+  if (!sb) return null;
+
+  const meta = user.user_metadata ?? {};
+  const rawName =
+    (typeof meta.full_name === "string" && meta.full_name) ||
+    (typeof meta.name === "string" && meta.name) ||
+    (user.email ? user.email.split("@")[0] : "User");
+  const clean = rawName.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  const shortId = user.id.replace(/-/g, "");
+  const handle =
+    clean.length < 3
+      ? `u_${shortId.slice(0, 8)}`
+      : `${clean.slice(0, 16)}_${shortId.slice(0, 4)}`;
+  const avatarUrl =
+    typeof meta.avatar_url === "string" ? meta.avatar_url : null;
+
+  const { error } = await sb.from("profiles").upsert(
+    {
+      id: user.id,
+      handle,
+      name: rawName || "User",
+      avatar_url: avatarUrl,
+    },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (error) throw error;
+  return fetchProfileById(user.id);
 }
 
 export async function fetchProfileByHandle(
@@ -235,7 +274,7 @@ export async function createPost(
       location: draft.location?.trim() || null,
       memo: draft.memo?.trim() || null,
     })
-    .select(POST_SELECT)
+    .select(POST_SELECT_AUTH)
     .single();
 
   if (error) {
@@ -362,7 +401,7 @@ export async function addComment(
   const { data, error } = await sb
     .from("comments")
     .insert({ post_id: postId, author_id: uid, text })
-    .select(`id,author_id,text,created_at,profiles(${PROFILE_FIELDS})`)
+    .select(`id,author_id,text,created_at,profiles!author_id(${PROFILE_FIELDS})`)
     .single();
   if (error) throw error;
   return toComment(data as unknown as CommentRow);

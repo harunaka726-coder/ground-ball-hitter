@@ -54,7 +54,9 @@ export function SiteHeader({ showBack = false, children }: SiteHeaderProps) {
           <LanguageMenu />
           {user && profile ? (
             <Avatar author={profile} size="md" />
-          ) : user ? null : (
+          ) : user ? (
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--md-surface-container)]" />
+          ) : (
             <button
               type="button"
               onClick={openAuth}
